@@ -1,0 +1,20 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
+*credentials*.json
+supabase/.temp/
+supabase/.branches/
+
+# Local tooling / OS noise
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
