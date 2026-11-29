@@ -1,4 +1,4 @@
-const CACHE = "arc365-v16";
+const CACHE = "arc365-v17";
 const ASSETS = [
   "./",
   "./index.html",

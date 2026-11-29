@@ -12,6 +12,6 @@
  * Leave both values empty to ship the app with cloud sync turned off.
  */
 window.ARC365_CONFIG = Object.freeze({
-  supabaseUrl: "",      // e.g. "https://abcdefghijklmnop.supabase.co"
-  supabaseAnonKey: ""   // Project Settings → API → anon / publishable key
+  supabaseUrl: "https://hseuzhbtlbkherbodewn.supabase.co",
+  supabaseAnonKey: "sb_publishable_qP-g1_c4XBru18kOoBMIQQ_UZne0YUf"   // public "publishable" key — safe to ship
 });
