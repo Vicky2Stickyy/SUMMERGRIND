@@ -11,7 +11,7 @@
  *
  * Leave both values empty to ship the app with cloud sync turned off.
  */
-window.SUMMERGRIND_CONFIG = Object.freeze({
+window.ARC365_CONFIG = Object.freeze({
   supabaseUrl: "",      // e.g. "https://abcdefghijklmnop.supabase.co"
   supabaseAnonKey: ""   // Project Settings → API → anon / publishable key
 });

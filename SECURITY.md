@@ -1,10 +1,10 @@
-# SummerGrind: security audit and setup guide
+# Arc 365: security audit and setup guide
 
 _Audit date: 2026-11-29. Scope: every file in the repo and all 54 commits on every branch._
 
 ## What this app is (this decides which checks apply)
 
-SummerGrind is a **static single-page PWA** served by GitHub Pages: `index.html`, `app.js`, `sw.js`, icons. Before this change it had **no backend, no database, no API keys, no accounts, no passwords and no paid services**. Every piece of data lived in the browser's `localStorage` on one device.
+Arc 365 is a **static single-page PWA** served by GitHub Pages: `index.html`, `app.js`, `sw.js`, icons. Before this change it had **no backend, no database, no API keys, no accounts, no passwords and no paid services**. Every piece of data lived in the browser's `localStorage` on one device.
 
 This change adds **optional Google sign-in with cloud sync**, built on Supabase (Postgres + Auth). The browser talks to Supabase directly with the public anon key. **Postgres row-level security (RLS) is the server-side enforcement layer.** There's no custom API server, so checks that talk about "endpoints" map onto RLS policies, grants, constraints and triggers in `supabase/migrations/001_user_state.sql`.
 
@@ -256,7 +256,7 @@ Turn on 2FA (an authenticator app or passkey, not SMS) for:
 1. **Create a Supabase project:** go to supabase.com → New project. Use a strong database password and store it in a password manager, **not** in this repo.
 2. **Create the table and security rules:** Dashboard → **SQL Editor** → paste all of `supabase/migrations/001_user_state.sql` → **Run**. Then run the three verification queries at the bottom.
 3. **Google OAuth client:** open console.cloud.google.com.
-   1. APIs & Services → **OAuth consent screen**: External; app name "SummerGrind"; scopes `openid`, `email`, `profile`.
+   1. APIs & Services → **OAuth consent screen**: External; app name "Arc 365"; scopes `openid`, `email`, `profile`.
    2. **Credentials** → Create credentials → **OAuth client ID** → Web application.
    3. Authorized JavaScript origins: `https://vicky2stickyy.github.io`
    4. Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback` (Supabase shows this exact URL on the Google provider page).

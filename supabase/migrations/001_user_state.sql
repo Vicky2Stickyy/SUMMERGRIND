@@ -1,5 +1,5 @@
 -- ============================================================================
--- SummerGrind cloud sync — schema + row-level security
+-- Arc 365 cloud sync — schema + row-level security
 -- Run once in Supabase: Dashboard → SQL Editor → paste → Run.
 -- Safe to re-run (idempotent).
 --

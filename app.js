@@ -3,7 +3,7 @@
 // so refuse to run inside someone else's frame.
 if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.style.display = 'none'; } throw new Error('framed'); }
   /* =========================================================================
-     LIFE OS — REAL DATA ENGINE
+     ARC 365 — REAL DATA ENGINE
      Brand-new accounts start completely at zero. Every number on every tab
      is derived from localStorage, not randomized or hardcoded. The single
      source of truth is STATE.days — a per-date log of what was completed.
@@ -146,6 +146,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   ];
 
   // ---------- State persistence ----------
+  // Internal key kept from the app's earlier name — changing it would wipe existing users' saved progress.
   const STORAGE_KEY = "lifeos.state.v1";
 
   function defaultState() {
@@ -2408,7 +2409,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       });
     });
 
-    document.getElementById('export-btn').addEventListener('click', () => exportBackup(`LifeOS_Backup_${todayKey()}.json`));
+    document.getElementById('export-btn').addEventListener('click', () => exportBackup(`Arc365_Backup_${todayKey()}.json`));
 
     document.getElementById('reset-btn').addEventListener('click', () => {
       showConfirm({
@@ -2570,7 +2571,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   const CLOUD = { client: null, user: null, pushTimer: null, pushing: false, dirty: false, ready: false };
 
   function cloudConfigured() {
-    const c = window.SUMMERGRIND_CONFIG || {};
+    const c = window.ARC365_CONFIG || {};
     return !!(c.supabaseUrl && c.supabaseAnonKey && window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.supabaseUrl));
   }
   function readSyncMarker() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } }
@@ -2656,7 +2657,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       icon: '☁️', title: 'Which progress should we keep?',
       message: `Cloud copy: Level ${cloudLvl}, saved ${new Date(row.updated_at).toLocaleString()}.\nThis device: Level ${localLvl}.\n\nThe one you don't pick will be replaced. A backup file of this device is saved first.`,
       confirmLabel: 'Use cloud copy', cancelLabel: 'Keep this device',
-      onConfirm: () => { exportBackup(`LifeOS_Device_Backup_${todayKey()}.json`); applyCloudState(row); },
+      onConfirm: () => { exportBackup(`Arc365_Device_Backup_${todayKey()}.json`); applyCloudState(row); },
       onCancel: () => { pushToCloud(); }
     });
   }
@@ -2664,7 +2665,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   async function initCloud() {
     renderAccount();
     if (!cloudConfigured()) return;
-    const cfg = window.SUMMERGRIND_CONFIG;
+    const cfg = window.ARC365_CONFIG;
     CLOUD.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
@@ -2714,7 +2715,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       .replace(/([?&](code|access_token|refresh_token)=)[^&\s]+/g, '$1[redacted]');
   }
   function logClientError(where, err) {
-    try { console.warn(`[SummerGrind:${where}]`, redact(err && (err.message || err))); } catch (e) {}
+    try { console.warn(`[Arc365:${where}]`, redact(err && (err.message || err))); } catch (e) {}
   }
   window.addEventListener('error', (e) => logClientError('uncaught', e.error || e.message));
   window.addEventListener('unhandledrejection', (e) => logClientError('promise', e.reason));
