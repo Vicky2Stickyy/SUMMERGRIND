@@ -69,6 +69,10 @@
   /* All tabs stay laid out but hidden, so switching never pays a full layout. */
   .view { display: block; position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
   .view.active { visibility: visible; pointer-events: auto; z-index: 1; }
+  .view:not(.active) { opacity: 0; }
+  .view { touch-action: pan-y; }
+  .rank-ladder, .buff-scroll, .tree-scroll, .achv-scroll, .cal-wrap, .range-tabs, .trend-scroll { touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+  .view:not(.active) *, .view:not(.active) *::before, .view:not(.active) *::after { transition: none !important; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
   h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 4px 0; }
@@ -124,14 +128,14 @@
   .qcat-label { font-size: 9px; color: var(--text-faint); font-weight: 700; text-align: center; }
 
   .quest-list { display: flex; flex-direction: column; gap: 12px; }
-  .quest-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; align-items: stretch; gap: 16px; transition: all 0.2s; position: relative; overflow: hidden; }
+  .quest-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; align-items: stretch; gap: 16px; position: relative; overflow: hidden; }
   .quest-card.completed { border-color: var(--success); background: rgba(16, 185, 129, 0.05); }
   .quest-card.completed .quest-title { color: var(--text-dim); text-decoration: line-through; }
   
   .quest-check { flex: 0 0 40px; display: flex; justify-content: center; align-items: center; }
-  .check-circle { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border-hi); display: flex; justify-content: center; align-items: center; transition: all 0.2s; }
+  .check-circle { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border-hi); display: flex; justify-content: center; align-items: center; transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s; }
   .quest-card.completed .check-circle { background: var(--success); border-color: var(--success); }
-  .check-circle svg { width: 14px; height: 14px; color: var(--bg); opacity: 0; transform: scale(0.5); transition: all 0.2s; }
+  .check-circle svg { width: 14px; height: 14px; color: var(--bg); opacity: 0; transform: scale(0.5); transition: opacity 0.2s, transform 0.2s; }
   .quest-card.completed .check-circle svg { opacity: 1; transform: scale(1); }
 
   .quest-details { flex: 1; }
@@ -432,7 +436,7 @@
 
   /* ============ QUALITY CHIPS (replaces range slider) ============ */
   .quality-chip-row { display: flex; gap: 6px; }
-  .quality-chip { flex: 1; padding: 11px 0; border-radius: 12px; background: var(--surface-hi); border: 1px solid var(--border); text-align: center; font-size: 10.5px; font-weight: 700; color: var(--text-faint); transition: all 0.15s ease; }
+  .quality-chip { flex: 1; padding: 11px 0; border-radius: 12px; background: var(--surface-hi); border: 1px solid var(--border); text-align: center; font-size: 10.5px; font-weight: 700; color: var(--text-faint); transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
   .quality-chip.active { background: var(--accent-gradient); color: #fff; border-color: transparent; }
 
   /* ============ CHARACTER TAB ============ */
@@ -449,7 +453,12 @@
   .char-xp-top .cx-mono { font-family: 'JetBrains Mono'; color: var(--text); }
   .char-xp-bar-bg { height: 9px; border-radius: 100px; background: var(--surface-hi); overflow: hidden; }
   .char-xp-bar-fill { height: 100%; border-radius: 100px; background: var(--accent-gradient); width: 0%; transition: width 1.1s cubic-bezier(0.16,1,0.3,1); position: relative; }
-  .char-xp-bar-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent); animation: shimmer 2.5s ease-in-out infinite; }
+  .char-xp-bar-bg { position: relative; }
+  /* The light sweep travels the full track, start to end, so it never looks
+     clipped at the current progress point. */
+  .char-xp-bar-bg::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.28), rgba(255,255,255,0)); animation: trackSweep 2.8s cubic-bezier(.45,0,.25,1) infinite; }
+  @keyframes trackSweep { 0% { transform: translateX(-100%); } 70%, 100% { transform: translateX(300%); } }
   @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 
   /* Boss card */
@@ -516,14 +525,6 @@
   .tree-focus { font-size: 10.5px; color: var(--text-dim); margin-top: 10px; }
   .tree-focus b { color: var(--text); font-weight: 700; }
   .tree-next { font-size: 10px; color: var(--text-faint); margin-top: 6px; line-height: 1.4; }
-
-  /* Equipment */
-  .equip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .equip-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; position: relative; }
-  .equip-icon { font-size: 22px; }
-  .equip-fav { position: absolute; top: 12px; right: 12px; font-size: 12px; }
-  .equip-name { font-size: 12.5px; font-weight: 700; margin-top: 10px; }
-  .equip-meta { font-size: 10px; color: var(--text-faint); margin-top: 4px; }
 
   /* Achievements */
   .achv-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
@@ -686,9 +687,9 @@
   .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border); }
   .setting-row:last-child { border-bottom: none; }
   .setting-label { font-size: 15px; font-weight: 600; }
-  .toggle { width: 44px; height: 24px; background: var(--surface-hi); border-radius: 12px; position: relative; transition: 0.3s; }
+  .toggle { width: 44px; height: 24px; background: var(--surface-hi); border-radius: 12px; position: relative; transition: background-color 0.3s, box-shadow 0.3s; }
   .toggle.on { background: var(--success); }
-  .toggle-knob { width: 20px; height: 20px; background: var(--text); border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: 0.3s; }
+  .toggle-knob { width: 20px; height: 20px; background: var(--text); border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: transform 0.3s; }
   .toggle.on .toggle-knob { transform: translateX(20px); }
 
   /* BOTTOM NAV */
@@ -722,14 +723,14 @@
   @keyframes orbDrift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(140px, 120px) scale(1.15); } }
   @keyframes orbDrift2 { from { transform: translate(0,0) scale(1.05); } to { transform: translate(-160px, -90px) scale(0.9); } }
   @keyframes orbDrift3 { from { transform: translate(0,0) scale(0.95); } to { transform: translate(120px, -140px) scale(1.12); } }
-  @media (prefers-reduced-motion: reduce) { #ambient .orb, .rank-ring .rank-emblem, .char-avatar-ring.rank-ring::before, .char-xp-bar-fill::after { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #ambient .orb, .rank-ring .rank-emblem, .char-avatar-ring.rank-ring::before, .char-xp-bar-bg::after { animation: none !important; } }
   /* Freeze the background while the user is scrolling or switching tabs — the only
      glass left that samples it (the nav dock) then doesn't need re-blurring. */
   body.busy #ambient .orb { animation-play-state: paused; }
 
   /* Every card surface becomes glass */
   .header-card, .stat-card, .cat-icon, .quest-card, .task-item-card, .item-card,
-  .attr-card, .buff-card, .tree-card, .equip-card, .achv-card, .chart-card,
+  .attr-card, .buff-card, .tree-card, .achv-card, .chart-card,
   .snapshot-card, .cat-prog-card, .pr-card, .trend-card, .review-card, .year-card,
   .tl-card, .coach-card, .boss-card, .mission-final-card, .sl-card, .cal-detail, .rank-ladder-card {
     background: var(--glass-fill), rgba(12, 10, 18, 0.42);
@@ -1127,8 +1128,6 @@
     <div class="prog-section-head" style="margin-top:26px;"><h3 style="margin:0;">Skill Trees</h3></div>
     <div class="tree-scroll" id="tree-scroll"></div>
 
-    <div class="prog-section-head" style="margin-top:26px;"><h3 style="margin:0;">Equipment</h3></div>
-    <div class="equip-grid" id="equip-grid"></div>
 
     <div class="prog-section-head" style="margin-top:26px;"><h3 style="margin:0;">Items</h3></div>
     <div id="item-list"></div>
