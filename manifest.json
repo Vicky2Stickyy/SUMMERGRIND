@@ -1,14 +1,14 @@
 {
-  "name": "Arc 365 — Level Up Every Day",
+  "name": "Arc 365",
   "short_name": "Arc 365",
   "description": "Daily quests, streaks and ranks — level up every day of the year.",
-  "id": "/",
+  "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B0810",
-  "theme_color": "#0B0810",
+  "background_color": "#0B0614",
+  "theme_color": "#0B0614",
   "icons": [
     {
       "src": "./icons/icon-192.png",

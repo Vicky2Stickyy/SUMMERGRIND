@@ -14,7 +14,9 @@
 <meta name="apple-mobile-web-app-title" content="Arc 365">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<meta name="application-name" content="Arc 365">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -306,6 +308,10 @@
   .ob-tips b { display: block; color: var(--text); font-size: 13px; }
   .form-input.shake { animation: shake 0.35s; border-color: #FF5470; }
   @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+  .boot-icon, .ob-icon { object-fit: cover; padding: 0; display: block; }
+  .boot-icon { width: 76px; height: 76px; border-radius: 22px; }
+  .ob-icon { width: 64px; height: 64px; border-radius: 18px; }
 
   /* ============ SLEEP LOG ============ */
   .sleep-time-row { display: flex; gap: 10px; }
@@ -835,7 +841,7 @@
 <body>
 
 <div id="boot-screen">
-  <div class="boot-mark">A</div>
+  <img class="boot-mark boot-icon" src="./icons/icon-192.png" alt="Arc 365">
   <div class="boot-ring"></div>
 </div>
 
@@ -1389,7 +1395,7 @@
       <div class="ob-dots"><span class="ob-dot on"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
 
       <section class="ob-step active">
-        <div class="ob-mark">A</div>
+        <img class="ob-mark ob-icon" src="./icons/icon-192.png" alt="">
         <h1 class="ob-title ob-full">Welcome to Arc 365</h1>
         <h1 class="ob-title ob-short">What should we call you?</h1>
         <p class="ob-sub ob-full">Turn every day into quests, build streaks and climb the ranks — all year long.</p>
