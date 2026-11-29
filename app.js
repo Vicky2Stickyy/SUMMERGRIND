@@ -173,7 +173,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       streakFreezes: 0,
       streakFreezeArmed: false,
       appVersion: "1.1.0",
-      settingsToggles: { haptic: true, oled: true, notifications: false, cloudSync: true }
+      settingsToggles: { haptic: true },
+      profile: { name: '', onboarded: false, namePrompted: false }
     };
   }
 
@@ -264,6 +265,14 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     st.unlockedAchievements = (Array.isArray(raw.unlockedAchievements) ? raw.unlockedAchievements : []).filter(id => achIds.includes(id));
     st.achievementDates = {};
     if (raw.achievementDates && typeof raw.achievementDates === 'object') achIds.forEach(id => { const v = cleanIso(raw.achievementDates[id]); if (v) st.achievementDates[id] = v; });
+    const pr = raw.profile;
+    if (pr && typeof pr === 'object') {
+      st.profile = { name: cleanStr(pr.name, 24).trim(), onboarded: !!pr.onboarded, namePrompted: !!pr.namePrompted };
+    } else {
+      // Saved data from before profiles existed: an existing player, so skip the full
+      // welcome flow and just ask for their name once.
+      st.profile = { name: '', onboarded: true, namePrompted: false };
+    }
     const tg = raw.settingsToggles || {};
     Object.keys(base.settingsToggles).forEach(k => { if (typeof tg[k] === 'boolean') st.settingsToggles[k] = tg[k]; });
     return st;
@@ -717,9 +726,20 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   }
 
   // ---------- Quests engine ----------
-  function buildTodaysQuests() {
-    const dow = new Date().getDay();
-    const dayLog = STATE.days[todayKey()];
+  /* Day being viewed on the Quest Board: 0 = today, 1 = yesterday, 2 = two days ago.
+     Catching up is limited to MAX_CATCHUP_DAYS so streaks stay honest. */
+  const MAX_CATCHUP_DAYS = 2;
+  let viewOffset = 0;
+  function viewDate() { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - viewOffset); return d; }
+  function viewKey() { return dateKeyFor(viewDate()); }
+  function buildQuestsForView() { return buildTodaysQuests(viewDate()); }
+  function todaysQuests() { return viewOffset === 0 ? quests : buildTodaysQuests(new Date()); }
+
+  function buildTodaysQuests(date) {
+    date = date || new Date();
+    const isToday = dateKeyFor(date) === todayKey();
+    const dow = date.getDay();
+    const dayLog = STATE.days[dateKeyFor(date)];
     const fixedQuests = [];
     setListsForDow(dow).forEach(list => {
       list.items.forEach(item => {
@@ -740,7 +760,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       completed: sleepCompleted,
       isSleepQuest: true
     };
-    return [sleepQuest, ...fixedQuests];
+    return isToday ? [sleepQuest, ...fixedQuests] : fixedQuests;
   }
   let quests = buildTodaysQuests();
 
@@ -751,6 +771,14 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     if (quest.isSleepQuest) { openSleepModal(); return; }
     if (quest.completed) { window.toggleQuest(id); return; } // undo is instant, no modal needed
     openTimeModal(id);
+    const t = readTimer();
+    if (t && t.questId === id) {
+      const mins = Math.max(1, Math.round(timerElapsedMs(t) / 60000));
+      document.getElementById('time-custom-input').value = mins;
+      updateTimeXpPreview(mins);
+      document.getElementById('time-timer-note').style.display = 'block';
+      document.getElementById('time-timer-note').innerText = `⏱ Timer: ${formatClock(timerElapsedMs(t))} — prefilled ${mins} min`;
+    }
   };
 
   function renderQuestCard(container, q) {
@@ -759,11 +787,27 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     let metaHTML;
     if (q.isSleepQuest) {
       metaHTML = q.completed
-        ? `<span>😴 Logged</span> • <span class="quest-xp">+${q.xp} XP</span>`
-        : `<span>😴 Tap to log bedtime & wake time</span> • <span class="quest-xp">Up to 60 XP</span>`;
+        ? `<span>😴 Logged</span><span class="quest-xp">+${q.xp} XP</span>`
+        : `<span>😴 Tap to log bedtime & wake time</span><span class="quest-xp">Up to 60 XP</span>`;
     } else {
       const timeLabel = q.completed ? `Spent: ${q.timeSpent != null ? q.timeSpent + 'm' : q.time}` : `Target: ${q.time}`;
-      metaHTML = `<span>${q.category}</span> • <span>${timeLabel}</span> • <span class="quest-xp">+${q.xp} XP</span>`;
+      metaHTML = `<span>${escapeHtml(q.category)}</span><span>${timeLabel}</span><span class="quest-xp">+${q.xp} XP</span>`;
+    }
+    let timerHTML = '';
+    if (!q.isSleepQuest && !q.completed && viewOffset === 0) {
+      const t = readTimer();
+      const mine = t && t.questId === q.id;
+      if (mine) {
+        div.classList.add('timing');
+        timerHTML = `<div class="quest-timer active">
+          <span class="qt-live ${t.startedAt ? '' : 'paused'}" data-timer-live>${formatClock(timerElapsedMs(t))}</span>
+          <div class="qt-btns">
+            <button class="qt-btn" data-action="${t.startedAt ? 'timer-pause' : 'timer-resume'}" data-id="${escapeHtml(q.id)}" aria-label="${t.startedAt ? 'Pause' : 'Resume'} timer">${t.startedAt ? '❚❚' : '▶'}</button>
+            <button class="qt-btn" data-action="timer-stop" data-id="${escapeHtml(q.id)}" aria-label="Discard timer">✕</button>
+          </div></div>`;
+      } else {
+        timerHTML = `<button class="quest-timer qt-start" data-action="timer-start" data-id="${escapeHtml(q.id)}" aria-label="Start timer for ${escapeHtml(q.title)}">▶</button>`;
+      }
     }
     div.innerHTML = `
       <button class="quest-check" data-action="quest-check" data-id="${escapeHtml(q.id)}">
@@ -775,6 +819,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
         <div class="quest-title">${escapeHtml(q.title)}</div>
         <div class="quest-meta">${metaHTML}</div>
       </div>
+      ${timerHTML}
     `;
     container.appendChild(div);
   }
@@ -808,8 +853,9 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   function updateDial() {
     const dialFillEl = document.getElementById('dial-fill');
     dialFillEl.style.strokeDasharray = `${DIAL_CIRCUMFERENCE}`;
-    const total = quests.length;
-    const completed = quests.filter(q => q.completed).length;
+    const tq = todaysQuests();
+    const total = tq.length;
+    const completed = tq.filter(q => q.completed).length;
     const pct = total ? completed / total : 0;
     document.getElementById('dial-num').innerText = completed;
     document.getElementById('dial-total').innerText = total;
@@ -821,11 +867,27 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     let greeting = 'Good evening';
     if (hour < 12) greeting = 'Good morning';
     else if (hour < 18) greeting = 'Good afternoon';
-    document.getElementById('greeting').innerText = `${greeting}, Victor`;
+    const name = STATE.profile && STATE.profile.name;
+    document.getElementById('greeting').innerText = name ? `${greeting}, ${name}` : greeting;
   }
 
   function setQuestDate() {
-    document.getElementById('quest-date').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    const d = viewDate();
+    const label = viewOffset === 0 ? 'Today' : viewOffset === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { weekday: 'long' });
+    document.getElementById('quest-date-label').innerText = label;
+    document.getElementById('quest-date-sub').innerText = d.toLocaleDateString('en-US', { weekday: viewOffset > 1 ? undefined : 'long', month: 'long', day: 'numeric' });
+    document.getElementById('day-prev-btn').disabled = viewOffset >= MAX_CATCHUP_DAYS;
+    document.getElementById('day-next-btn').disabled = viewOffset === 0;
+    const banner = document.getElementById('catchup-banner');
+    banner.style.display = viewOffset === 0 ? 'none' : 'block';
+    banner.innerHTML = viewOffset === 0 ? '' : `<b>Catching up on ${escapeHtml(label.toLowerCase() === 'yesterday' ? 'yesterday' : label)}.</b> Check-offs count toward that day and your streak. You can go back up to ${MAX_CATCHUP_DAYS} days.`;
+    document.getElementById('view-quests').classList.toggle('viewing-past', viewOffset > 0);
+  }
+  function setViewOffset(n) {
+    viewOffset = Math.max(0, Math.min(MAX_CATCHUP_DAYS, n));
+    quests = buildQuestsForView();
+    setQuestDate();
+    renderQuests();
   }
 
   const QCAT_CIRCUMFERENCE = 2 * Math.PI * 25;
@@ -866,6 +928,56 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     });
   }
 
+  /* ============ QUEST TIMER ============
+     One quest can be timed at a time. Stored on this device only (not synced), and
+     survives closing the app: elapsed time is derived from timestamps, not a counter. */
+  const TIMER_KEY = 'arc365.timer.v1';
+  let timerTick = null;
+  function readTimer() { try { const t = JSON.parse(localStorage.getItem(TIMER_KEY)); return t && SAFE_ID.test(t.questId) ? t : null; } catch (e) { return null; } }
+  function writeTimer(t) { try { t ? localStorage.setItem(TIMER_KEY, JSON.stringify(t)) : localStorage.removeItem(TIMER_KEY); } catch (e) {} syncTimerUI(); }
+  function clearTimer() { writeTimer(null); }
+  function timerElapsedMs(t) { return Math.max(0, (t.accMs || 0) + (t.startedAt ? Date.now() - t.startedAt : 0)); }
+  function formatClock(ms) {
+    const total = Math.floor(ms / 1000), h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  }
+  function startTimer(id) {
+    const q = quests.find(x => x.id === id);
+    if (!q) return;
+    const cur = readTimer();
+    const begin = () => { haptic(12); writeTimer({ questId: id, title: q.title, startedAt: Date.now(), accMs: 0, day: todayKey() }); renderQuests(); };
+    if (cur && cur.questId !== id && timerElapsedMs(cur) > 60000) {
+      showConfirm({ icon: '⏱', title: 'Switch timer?', message: `"${cur.title}" has ${formatClock(timerElapsedMs(cur))} on its timer. Starting a new one discards it.`, confirmLabel: 'Switch', onConfirm: begin });
+    } else begin();
+  }
+  function pauseTimer() { const t = readTimer(); if (!t || !t.startedAt) return; haptic(8); t.accMs = timerElapsedMs(t); t.startedAt = null; writeTimer(t); renderQuests(); }
+  function resumeTimer() { const t = readTimer(); if (!t || t.startedAt) return; haptic(8); t.startedAt = Date.now(); writeTimer(t); renderQuests(); }
+  function stopTimer() { haptic(8); clearTimer(); renderQuests(); }
+
+  // Updates only the visible clock text once a second — no re-render.
+  function syncTimerUI() {
+    const t = readTimer();
+    const pill = document.getElementById('timer-pill');
+    const paint = () => {
+      const tt = readTimer();
+      if (!tt) return;
+      const txt = formatClock(timerElapsedMs(tt));
+      document.querySelectorAll('[data-timer-live]').forEach(el => { el.textContent = txt; });
+      document.getElementById('timer-pill-time').textContent = txt;
+    };
+    if (t) {
+      document.getElementById('timer-pill-title').textContent = t.title;
+      pill.classList.toggle('paused', !t.startedAt);
+      pill.classList.toggle('show', currentView !== 'quests');
+      paint();
+      clearInterval(timerTick);
+      timerTick = t.startedAt ? setInterval(paint, 1000) : null;
+    } else {
+      pill.classList.remove('show');
+      clearInterval(timerTick); timerTick = null;
+    }
+  }
+
   /* ============ TIME-BASED DYNAMIC XP ============ */
   let pendingTimeQuestId = null;
 
@@ -888,6 +1000,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     document.getElementById('time-custom-input').value = '';
     document.querySelectorAll('.time-quick-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('time-xp-preview-val').innerText = '0 XP';
+    document.getElementById('time-timer-note').style.display = 'none';
     document.getElementById('time-modal-backdrop').classList.add('open');
   }
   function closeTimeModal() { document.getElementById('time-modal-backdrop').classList.remove('open'); pendingTimeQuestId = null; }
@@ -922,6 +1035,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       const customVal = parseInt(document.getElementById('time-custom-input').value, 10);
       const minutesSpent = activeBtn ? parseInt(activeBtn.dataset.min, 10) : customVal;
       if (!minutesSpent || minutesSpent <= 0) { document.getElementById('time-custom-input').focus(); return; }
+      const t = readTimer();
+      if (t && t.questId === pendingTimeQuestId) clearTimer();
       completeQuestWithTime(pendingTimeQuestId, minutesSpent);
       closeTimeModal();
     });
@@ -933,7 +1048,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     const targetMinutes = parseMinutes(quest.time);
     const earnedXp = computeTimeBasedXP(minutesSpent, targetMinutes, quest.xp);
 
-    const key = todayKey();
+    const key = viewKey();
     if (!STATE.days[key]) STATE.days[key] = { completedIds: [], xp: 0, minutes: 0, sleep: null, completionXp: {}, timeSpent: {} };
     const day = STATE.days[key];
 
@@ -975,7 +1090,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   window.toggleQuest = function(id) {
     const quest = quests.find(q => q.id === id);
     if (!quest || !quest.completed) return;
-    const key = todayKey();
+    const key = viewKey();
     const day = STATE.days[key];
     if (!day) return;
 
@@ -1271,7 +1386,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   function refreshQuestBoard() {
     archiveSetLists();
     saveState();
-    quests = buildTodaysQuests();
+    quests = buildQuestsForView();
     renderQuests();
     updateHomeStats();
   }
@@ -1613,7 +1728,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     }
 
     saveState();
-    quests = buildTodaysQuests();
+    quests = buildQuestsForView();
     renderQuests();
     updateHomeStats();
     closeSleepModal();
@@ -1659,7 +1774,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     const sleepMin = sleepMinutesOf(today);
     document.getElementById('stat-sleep').innerText = sleepMin != null ? formatMinutes(sleepMin) : '—';
     const questsOnly = today.completedIds.filter(id => !id.startsWith('task-')).length;
-    document.getElementById('stat-quests').innerText = `${questsOnly}/${quests.length}`;
+    document.getElementById('stat-quests').innerText = `${questsOnly}/${todaysQuests().length}`;
   }
 
   // ---------- Home category row → jump to Quests + pulse ----------
@@ -1668,10 +1783,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       btn.addEventListener('click', () => {
         haptic(6);
         const cat = btn.getAttribute('data-cat');
-        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-        document.querySelector('.nav-item[data-target="quests"]').classList.add('active');
-        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-        document.getElementById('view-quests').classList.add('active');
+        goToView('quests');
         const ringBox = document.querySelector(`.qcat-dial[data-cat="${cat}"] .qcat-ring-box`);
         if (ringBox) {
           ringBox.classList.remove('pulse');
@@ -2180,6 +2292,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     document.getElementById('char-xp-fill').style.width = `${(intoLevel / xpForNext) * 100}%`;
     document.getElementById('char-level-lbl').innerText = `Level ${level}`;
     document.getElementById('char-title').innerText = getCharacterTitle(level);
+    document.getElementById('char-name').innerText = (STATE.profile && STATE.profile.name) || 'Player';
 
     const rk = getRankInfo(STATE.totalXP);
     document.getElementById('char-emblem-wrap').innerHTML = rankEmblemSVG(rk.tierIdx, rk.div);
@@ -2527,6 +2640,11 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     setTimeout(step, 600); // let the current interaction finish first
   }
 
+  function goToView(name) {
+    const btn = document.querySelector(`.nav-item[data-target="${name}"]`);
+    if (btn && name !== currentView) btn.click();
+  }
+
   function wireNav() {
     document.querySelectorAll('.nav-item').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -2548,7 +2666,9 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
         prev.classList.remove('active', 'from-right', 'from-left');
         next.classList.remove('from-right', 'from-left');
         next.classList.add('active', dir);
+        if (currentView === 'quests' && viewOffset !== 0) setViewOffset(0); // always come back to today
         currentView = targetView;
+        syncTimerUI();
       });
     });
     // Pause the drifting background while scrolling, so the dock's blur stays cheap.
@@ -2673,6 +2793,11 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       const prev = CLOUD.user && CLOUD.user.id;
       CLOUD.user = session ? session.user : null;
       renderAccount();
+      if (CLOUD.user && !STATE.profile.name) {
+        const gn = googleFirstName();
+        const obName = document.getElementById('ob-name');
+        if (gn && obName && !obName.value) obName.value = gn;
+      }
       if (CLOUD.user && CLOUD.user.id !== prev) {
         // Strip the one-time OAuth ?code= from the address bar after sign-in.
         if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname);
@@ -2719,8 +2844,182 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   function logClientError(where, err) {
     try { console.warn(`[Arc365:${where}]`, redact(err && (err.message || err))); } catch (e) {}
   }
+  // App left open past midnight: roll the board over to the new day when it comes back.
+  let lastSeenDay = todayKey();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || todayKey() === lastSeenDay) return;
+    lastSeenDay = todayKey();
+    recomputeStreak(); setViewOffset(0); updateGreeting(); updateHomeStats(); STATE_REV++;
+  });
+
   window.addEventListener('error', (e) => logClientError('uncaught', e.error || e.message));
   window.addEventListener('unhandledrejection', (e) => logClientError('promise', e.reason));
+
+  /* =========================================================================
+     OFFLINE + UPDATES + INSTALL
+     The service worker keeps a full copy of the app so it opens with no signal.
+     When a new version is published, it downloads quietly and the user gets an
+     "Update" banner instead of needing to close/reopen the app.
+  ========================================================================= */
+  function initOfflineSupport() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) return; reloading = true; location.reload();
+    });
+    const offerUpdate = (worker) => {
+      const toast = document.getElementById('update-toast');
+      toast.classList.add('show');
+      document.getElementById('update-reload-btn').onclick = async () => {
+        haptic(10);
+        if (CLOUD && CLOUD.dirty) { try { await pushToCloud(); } catch (e) {} }
+        worker.postMessage('SKIP_WAITING');
+      };
+    };
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (!w) return;
+        w.addEventListener('statechange', () => {
+          // Only an *update* if a previous version is already running this page.
+          if (w.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(w);
+        });
+      });
+      // Check for a new version when the app comes back to the foreground, at most every 30 min.
+      let lastCheck = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - lastCheck > 30 * 60 * 1000) { lastCheck = Date.now(); reg.update().catch(() => {}); }
+      });
+    }).catch((err) => logClientError('sw-register', err));
+
+    // Offline indicator on the account card's sync line.
+    const reflectNetwork = () => { if (!navigator.onLine && CLOUD && CLOUD.user) setSyncStatus('Offline — changes will sync when you reconnect', 'pending'); };
+    window.addEventListener('offline', reflectNetwork);
+    window.addEventListener('online', () => { if (CLOUD && CLOUD.user) { if (CLOUD.dirty) pushToCloud(); else setSyncStatus('Synced'); } });
+  }
+
+  function initInstallPrompt() {
+    const card = document.getElementById('install-card');
+    const btn = document.getElementById('install-btn');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (isStandalone) return; // already installed
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', (e) => {   // Android Chrome / Edge / desktop Chrome
+      e.preventDefault(); deferred = e; card.style.display = 'block';
+    });
+    btn.addEventListener('click', async () => {
+      if (!deferred) return;
+      haptic(10);
+      deferred.prompt();
+      const choice = await deferred.userChoice.catch(() => null);
+      deferred = null;
+      if (choice && choice.outcome === 'accepted') card.style.display = 'none';
+    });
+    window.addEventListener('appinstalled', () => { card.style.display = 'none'; });
+    // iPhone/iPad Safari has no install prompt — show instructions instead.
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      card.style.display = 'block';
+      btn.style.display = 'none';
+      document.getElementById('install-sub').innerText = 'In Safari, tap the Share button, then "Add to Home Screen".';
+    }
+  }
+
+  /* =========================================================================
+     PROFILE + FIRST-RUN SETUP
+  ========================================================================= */
+  // Starter plans offered to brand-new players (the built-in athlete plan is the
+  // original summer schedule).
+  function starterPlan(kind) {
+    const mk = (name, days, items) => ({ id: uid(), name, days, active: true, items: items.map(([t, c, m, x]) => makeSetItem(t, c, m, x)) });
+    if (kind === 'athlete') return seedSummerSetLists().map(l => ({ ...l, name: l.name.replace(/^Summer · /, 'Athlete · ') }));
+    if (kind === 'student') return [
+      mk('Every Day', [0,1,2,3,4,5,6], [['Morning Devotional', 'Faith', 10, 30], ['Workout', 'Fitness', 30, 80], ['Stretch', 'Fitness', 10, 30], ['Read', 'Skills', 20, 50], ['Journal', 'Faith', 10, 40]]),
+      mk('School Days', [1,2,3,4,5], [['Homework', 'School', 60, 150], ['Study Session', 'School', 45, 110], ['Prep Tomorrow\'s Bag', 'School', 5, 20]]),
+      mk('Weekend Reset', [0,6], [['Plan The Week', 'Skills', 15, 40], ['Long Run', 'Fitness', 40, 110]])
+    ];
+    return [];
+  }
+
+  let obStep = 0, obPlan = 'athlete';
+  function openOnboarding(nameOnly) {
+    const ov = document.getElementById('onboarding');
+    ov.classList.toggle('name-only', !!nameOnly);
+    document.getElementById('ob-name').value = (STATE.profile && STATE.profile.name) || googleFirstName() || '';
+    document.getElementById('ob-restore').style.display = (!nameOnly && cloudConfigured() && !CLOUD.user) ? 'block' : 'none';
+    showObStep(0);
+    ov.classList.add('open');
+    setTimeout(() => document.getElementById('ob-name').focus(), 350);
+  }
+  function showObStep(n) {
+    obStep = n;
+    document.querySelectorAll('#onboarding .ob-step').forEach((el, i) => el.classList.toggle('active', i === n));
+    document.querySelectorAll('#onboarding .ob-dot').forEach((el, i) => el.classList.toggle('on', i <= n));
+  }
+  function googleFirstName() {
+    const md = CLOUD && CLOUD.user && CLOUD.user.user_metadata;
+    const full = md && (md.given_name || md.full_name || md.name);
+    return full ? cleanStr(String(full).split(' ')[0], 24) : '';
+  }
+  function saveProfileName(raw) {
+    const name = cleanStr(raw, 24).trim();
+    STATE.profile.name = name;
+    STATE.profile.namePrompted = true;
+    saveState();
+    updateGreeting();
+    const el = document.getElementById('char-name'); if (el) el.innerText = name || 'Player';
+    const inp = document.getElementById('profile-name-input'); if (inp && document.activeElement !== inp) inp.value = name;
+  }
+  function finishOnboarding() {
+    STATE.profile.onboarded = true;
+    STATE.profile.namePrompted = true;
+    saveState();
+    document.getElementById('onboarding').classList.remove('open');
+    haptic(20);
+  }
+
+  function wireOnboarding() {
+    const ov = document.getElementById('onboarding');
+    const nameInput = document.getElementById('ob-name');
+    const toStep1 = () => {
+      const v = nameInput.value.trim();
+      if (!v) { nameInput.focus(); nameInput.classList.add('shake'); setTimeout(() => nameInput.classList.remove('shake'), 400); return; }
+      saveProfileName(v);
+      if (ov.classList.contains('name-only')) { finishOnboarding(); return; }
+      haptic(8); showObStep(1);
+    };
+    document.getElementById('ob-next-1').addEventListener('click', toStep1);
+    nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); toStep1(); } });
+    document.getElementById('ob-skip-name').addEventListener('click', () => { STATE.profile.namePrompted = true; saveState(); finishOnboarding(); });
+    document.getElementById('ob-restore-btn').addEventListener('click', () => { haptic(8); document.getElementById('google-signin-btn').click(); });
+    document.querySelectorAll('#onboarding .ob-plan').forEach(card => card.addEventListener('click', () => {
+      haptic(6); obPlan = card.dataset.plan;
+      document.querySelectorAll('#onboarding .ob-plan').forEach(c => c.classList.toggle('selected', c === card));
+    }));
+    document.getElementById('ob-next-2').addEventListener('click', () => {
+      STATE.setLists = starterPlan(obPlan);
+      refreshQuestBoard();
+      document.getElementById('ob-done-title').innerText = `You're all set, ${STATE.profile.name}.`;
+      document.getElementById('ob-done-lists').innerText = obPlan === 'blank'
+        ? 'Head to Quests → Set Lists to build your first routine.'
+        : `${STATE.setLists.length} set lists are ready on your Quest Board — edit them any time in Quests → Set Lists.`;
+      haptic(8); showObStep(2);
+    });
+    document.getElementById('ob-back-2').addEventListener('click', () => showObStep(0));
+    document.getElementById('ob-finish').addEventListener('click', () => { finishOnboarding(); goToView('quests'); });
+
+    // Name field in Settings
+    const pInput = document.getElementById('profile-name-input');
+    pInput.value = STATE.profile.name || '';
+    pInput.addEventListener('change', () => saveProfileName(pInput.value));
+    pInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') pInput.blur(); });
+  }
+
+  function maybeShowOnboarding() {
+    if (!STATE.profile.onboarded) openOnboarding(false);
+    else if (!STATE.profile.name && !STATE.profile.namePrompted) openOnboarding(true);
+  }
 
   /* ============ EVENT DELEGATION (no inline onclick — lets the CSP block inline script) ============ */
   document.addEventListener('click', (e) => {
@@ -2733,6 +3032,13 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       case 'quest-check': window.handleQuestCheckClick(id); break;
       case 'task-toggle': window.toggleTask(id); break;
       case 'task-delete': window.deleteTask(id); break;
+      case 'timer-start': startTimer(id); break;
+      case 'timer-pause': pauseTimer(); break;
+      case 'timer-resume': resumeTimer(); break;
+      case 'timer-stop': stopTimer(); break;
+      case 'timer-pill': goToView('quests'); break;
+      case 'day-prev': haptic(6); setViewOffset(viewOffset + 1); break;
+      case 'day-next': haptic(6); setViewOffset(viewOffset - 1); break;
     }
   });
 
@@ -2760,6 +3066,11 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   wireOptionModal();
   wireConfirmModal();
   initCloud();
+  initOfflineSupport();
+  wireOnboarding();
+  syncTimerUI();
+  maybeShowOnboarding();
+  initInstallPrompt();
   schedulePrerender();
 
   // Boot screen: brief, deliberate splash rather than an abrupt blank-to-content flash.

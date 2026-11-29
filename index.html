@@ -132,7 +132,11 @@
 
   .quest-details { flex: 1; }
   .quest-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; transition: color 0.2s; }
-  .quest-meta { display: flex; gap: 12px; font-size: 12px; color: var(--text-faint); font-weight: 600; }
+  .quest-meta { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; color: var(--text-faint); font-weight: 600; }
+  .quest-meta > span { white-space: nowrap; }
+  .quest-card .quest-meta { gap: 3px 14px; }
+  .quest-card .quest-meta > span:first-child { color: var(--text-dim); }
+  .quest-details { min-width: 0; }
   .quest-xp { color: var(--accent-3); font-family: 'JetBrains Mono'; }
   .empty-hint { text-align: center; padding: 30px 14px; color: var(--text-faint); font-size: 12.5px; }
 
@@ -220,6 +224,88 @@
   .sync-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--success); vertical-align: 1px; }
   .sync-dot.pending { background: var(--accent-3); }
   .sync-dot.error { background: #FF5470; }
+
+
+  /* ============ OFFLINE / UPDATES / INSTALL ============ */
+  #update-toast { position: fixed; left: 14px; right: 14px; max-width: 472px; margin: 0 auto; top: calc(var(--safe-top) * 0.5 + 10px); z-index: 400;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 18px;
+    background: linear-gradient(160deg, rgba(48,36,64,0.92), rgba(20,16,28,0.92)); border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 14px 34px -12px rgba(0,0,0,0.8);
+    font-size: 12.5px; font-weight: 700; transform: translateY(-140%); transition: transform 0.4s cubic-bezier(.34,1.4,.64,1); }
+  #update-toast.show { transform: translateY(0); }
+  #update-toast button { flex: 0 0 auto; padding: 8px 14px; border-radius: 100px; background: var(--accent-gradient); color: #fff; font-weight: 800; font-size: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); }
+  .offline-pill { display: inline-block; margin-left: 8px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.6px; padding: 3px 8px; border-radius: 100px; background: rgba(255,173,90,0.14); color: #FFAD5A; vertical-align: 3px; }
+
+
+  /* ============ DAY SWITCHER / CATCH-UP ============ */
+  .day-switch { display: flex; align-items: center; gap: 10px; margin: 6px 0 18px; }
+  .day-arrow { width: 36px; height: 36px; border-radius: 12px; font-size: 22px; line-height: 1; color: var(--text); background: rgba(255,255,255,0.07); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); flex: 0 0 auto; }
+  .day-arrow:disabled { opacity: 0.25; }
+  .day-arrow:not(:disabled):active { transform: scale(0.92); }
+  .day-switch-text { flex: 1; text-align: center; }
+  .day-switch-label { font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+  .day-switch-sub { font-size: 12px; color: var(--text-dim); font-weight: 600; margin-top: 2px; }
+  .viewing-past .day-switch-label { color: var(--accent-3); }
+  .catchup-banner { margin: -6px 0 18px; padding: 11px 14px; border-radius: 14px; font-size: 12px; line-height: 1.5; color: var(--text-dim); background: rgba(255,122,69,0.09); border: 1px solid rgba(255,122,69,0.3); }
+  .catchup-banner b { color: var(--accent-3); }
+
+  /* ============ QUEST TIMER ============ */
+  .quest-timer { flex: 0 0 auto; align-self: center; }
+  .qt-start { width: 38px; height: 38px; border-radius: 50%; font-size: 12px; color: var(--text-dim); background: rgba(255,255,255,0.06); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); padding-left: 2px; }
+  .qt-start:active { transform: scale(0.9); }
+  .quest-timer.active { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .qt-live { font-family: 'JetBrains Mono'; font-size: 15px; font-weight: 800; color: var(--accent-3); font-variant-numeric: tabular-nums; }
+  .qt-live.paused { color: var(--text-dim); }
+  .qt-btns { display: flex; gap: 6px; }
+  .qt-btn { width: 30px; height: 30px; border-radius: 10px; font-size: 10px; font-weight: 800; color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid var(--glass-edge); }
+  .quest-card.timing { border-color: rgba(255,122,69,0.55); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 0 0 1px rgba(255,122,69,0.2), 0 10px 30px -14px rgba(255,122,69,0.5); }
+  .time-timer-note { margin: -6px 0 14px; font-size: 12px; font-weight: 700; color: var(--accent-3); }
+  #timer-pill { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) * 0.5 + 84px); z-index: 99; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 100px;
+    background: linear-gradient(160deg, rgba(60,36,40,0.92), rgba(24,16,22,0.92)); border: 1px solid rgba(255,122,69,0.45); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 26px -10px rgba(0,0,0,0.8);
+    font-size: 12px; font-weight: 700; color: var(--text); transform: translate(-50%, 160%); opacity: 0; pointer-events: none; transition: transform 0.35s cubic-bezier(.34,1.4,.64,1), opacity 0.25s ease; max-width: calc(100% - 40px); }
+  #timer-pill.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .tp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-3); box-shadow: 0 0 8px var(--accent-3); animation: tpPulse 1.6s ease-in-out infinite; flex: 0 0 auto; }
+  #timer-pill.paused .tp-dot { animation: none; background: var(--text-dim); box-shadow: none; }
+  @keyframes tpPulse { 50% { opacity: 0.35; } }
+  .tp-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .tp-time { font-family: 'JetBrains Mono'; font-weight: 800; color: var(--accent-3); font-variant-numeric: tabular-nums; }
+
+  /* ============ ONBOARDING ============ */
+  #onboarding { position: fixed; inset: 0; z-index: 520; display: flex; align-items: center; justify-content: center; padding: 20px 16px; background: rgba(4,2,10,0.86); opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+  #onboarding.open { opacity: 1; pointer-events: auto; }
+  .ob-card { width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; border-radius: 28px; padding: 26px 22px 22px;
+    background: linear-gradient(165deg, rgba(48,36,66,0.85), rgba(18,14,26,0.92)); border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 30px 60px -20px rgba(0,0,0,0.9); transform: translateY(16px) scale(0.98); transition: transform 0.45s cubic-bezier(.22,1,.36,1); }
+  #onboarding.open .ob-card { transform: none; }
+  .ob-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 20px; }
+  .ob-dot { width: 22px; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.14); transition: background 0.3s; }
+  .ob-dot.on { background: var(--accent-gradient); }
+  .ob-step { display: none; animation: obIn 0.4s cubic-bezier(.22,1,.36,1); }
+  .ob-step.active { display: block; }
+  @keyframes obIn { from { opacity: 0; transform: translate3d(18px,0,0); } to { opacity: 1; transform: none; } }
+  .ob-mark { width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; color: #fff; background: var(--accent-gradient); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 10px 26px -8px rgba(240,54,124,0.6); }
+  .ob-title { font-size: 24px; text-align: center; margin: 0; }
+  .ob-sub { font-size: 13.5px; color: var(--text-dim); text-align: center; line-height: 1.55; margin: 10px 0 0; }
+  #onboarding .ob-short { display: none; }
+  #onboarding.name-only .ob-full, #onboarding.name-only .ob-dots, #onboarding.name-only .ob-restore { display: none !important; }
+  #onboarding.name-only .ob-short { display: block; }
+  #onboarding.name-only h1.ob-short { margin-bottom: 18px; }
+  .ob-restore { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.1); }
+  .ob-or { font-size: 11.5px; font-weight: 700; color: var(--text-faint); text-align: center; }
+  .ob-link { display: block; margin: 12px auto 0; font-size: 12.5px; font-weight: 700; color: var(--text-dim); padding: 6px 10px; }
+  .ob-plan { width: 100%; display: flex; gap: 14px; align-items: center; text-align: left; padding: 14px; margin-top: 10px; border-radius: 16px; color: var(--text);
+    background: rgba(255,255,255,0.05); border: 1px solid var(--glass-edge); transition: border-color 0.2s, background 0.2s; }
+  .ob-plan.selected { border-color: rgba(240,54,124,0.7); background: rgba(240,54,124,0.09); box-shadow: 0 0 0 1px rgba(240,54,124,0.25); }
+  .ob-plan:first-of-type { margin-top: 20px; }
+  .ob-plan-icon { font-size: 24px; flex: 0 0 auto; }
+  .ob-plan b { display: block; font-size: 14.5px; }
+  .ob-plan small { display: block; font-size: 11.5px; color: var(--text-dim); line-height: 1.45; margin-top: 3px; font-weight: 600; }
+  .ob-tips { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-direction: column; gap: 12px; }
+  .ob-tips li { display: flex; gap: 12px; align-items: flex-start; font-size: 12.5px; color: var(--text-dim); line-height: 1.45; }
+  .ob-tips li > span { width: 30px; height: 30px; border-radius: 10px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.07); border: 1px solid var(--glass-edge); color: var(--text); font-weight: 800; }
+  .ob-tips b { display: block; color: var(--text); font-size: 13px; }
+  .form-input.shake { animation: shake 0.35s; border-color: #FF5470; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
   /* ============ SLEEP LOG ============ */
   .sleep-time-row { display: flex; gap: 10px; }
@@ -761,7 +847,7 @@
     <div class="header-card">
       <div class="header-content">
         <div class="user-info">
-          <h1 id="greeting">Good morning, Victor</h1>
+          <h1 id="greeting">Good morning</h1>
           <div class="home-rank-row"><span id="home-rank-emblem"></span><div class="rank" id="home-rank">Rank: Recruit</div></div>
         </div>
         <div class="level-badge">
@@ -851,7 +937,12 @@
       <h2>Quest Board</h2>
       <button class="setlist-open-btn" id="open-setlists-btn" data-action="open-setlists">☰ Set Lists</button>
     </div>
-    <div class="quest-date" id="quest-date">Monday, January 1</div>
+    <div class="day-switch">
+      <button class="day-arrow" id="day-prev-btn" data-action="day-prev" aria-label="Previous day">‹</button>
+      <div class="day-switch-text"><div class="day-switch-label" id="quest-date-label">Today</div><div class="day-switch-sub" id="quest-date-sub">Monday, January 1</div></div>
+      <button class="day-arrow" id="day-next-btn" data-action="day-next" aria-label="Next day" disabled>›</button>
+    </div>
+    <div class="catchup-banner" id="catchup-banner" style="display:none;"></div>
 
     <div class="qcat-row" id="qcat-row">
       <div class="qcat-dial" data-cat="Basketball">
@@ -978,7 +1069,7 @@
       </div>
       <div class="char-rank-name" id="char-rank-name">Recruit III</div>
       <div class="char-rank-motto" id="char-rank-motto">Every grind starts somewhere.</div>
-      <div class="char-name" style="margin-top:12px;">Victor</div>
+      <div class="char-name" id="char-name" style="margin-top:12px;">Player</div>
       <div class="char-title" id="char-title">"New Recruit"</div>
       <div class="char-xp-wrap">
         <div class="char-xp-top"><span id="char-level-lbl">Level 1</span><span class="cx-mono" id="char-xp-frac">0 / 1,200 XP</span></div>
@@ -1216,7 +1307,12 @@
   <div class="view" id="view-settings">
     <h2>System Configuration</h2>
 
-    <div class="chart-card account-card" id="account-card" style="margin-top: 24px;">
+    <div class="chart-card" style="margin-top: 24px;">
+      <label class="form-label" for="profile-name-input">Your name</label>
+      <input type="text" id="profile-name-input" class="form-input" maxlength="24" placeholder="Your first name" autocomplete="given-name">
+    </div>
+
+    <div class="chart-card account-card" id="account-card" style="margin-top: 16px;">
       <div class="account-signed-out" id="account-signed-out">
         <div class="account-title">Back up &amp; sync with Google</div>
         <div class="account-sub">Sign in to keep your progress safe in the cloud and use it on any device. Optional — the app works fully offline without it.</div>
@@ -1247,28 +1343,17 @@
         <span class="setting-label">Haptic Feedback</span>
         <div class="toggle on" data-setting="haptic"><div class="toggle-knob"></div></div>
       </div>
-      <div class="setting-row">
-        <span class="setting-label">OLED Black Theme</span>
-        <div class="toggle on" data-setting="oled"><div class="toggle-knob"></div></div>
-      </div>
-      <div class="setting-row">
-        <span class="setting-label">Push Notifications</span>
-        <div class="toggle" data-setting="notifications"><div class="toggle-knob"></div></div>
-      </div>
+    </div>
+    <div class="chart-card install-card" id="install-card" style="margin-top:16px; display:none;">
+      <div class="account-title">Install Arc 365</div>
+      <div class="account-sub" id="install-sub">Add it to your home screen — opens full-screen and works offline.</div>
+      <button class="modal-save-btn" id="install-btn" type="button" style="margin-top:12px;">Install app</button>
     </div>
     <button id="export-btn" style="width: 100%; padding: 16px; background: var(--surface-hi); border-radius: var(--radius-md); font-weight: 700; color: var(--text); margin-top: 16px; border: 1px solid var(--border);">Export JSON Data</button>
     <button id="restore-btn" style="width: 100%; padding: 16px; background: var(--surface-hi); border-radius: var(--radius-md); font-weight: 700; color: var(--text); margin-top: 12px; border: 1px solid var(--border);">Restore Backup</button>
     <button id="reset-btn" style="width: 100%; padding: 16px; background: rgba(255,84,112,0.1); border-radius: var(--radius-md); font-weight: 700; color: #FF5470; margin-top: 12px; border: 1px solid rgba(255,84,112,0.35);">Reset Account</button>
     <div style="text-align:center; font-size:10.5px; color:var(--text-faint); margin-top:10px; padding: 0 10px;">Resetting permanently erases all XP, streaks, quest history, and achievements on this device.</div>
 
-    <div class="prog-section-head" style="margin-top:28px;"><h3 style="margin:0;">Update History</h3></div>
-    <div class="chart-card">
-      <div class="version-tag">v1.1.0</div>
-      <div class="update-item"><span class="check-mark">✔</span> Custom Sleep Logging</div>
-      <div class="update-item"><span class="check-mark">✔</span> Time-Based Dynamic XP</div>
-      <div class="update-item"><span class="check-mark">✔</span> Streak Freeze</div>
-      <div class="update-item"><span class="check-mark">✔</span> JSON Backup &amp; Restore</div>
-    </div>
   </div>
 
   <nav class="bottom-nav glass">
@@ -1295,6 +1380,60 @@
   </nav>
   
   <div class="floating-xp" id="xp-flyout">+50 XP</div>
+  <button id="timer-pill" type="button" data-action="timer-pill" aria-label="Open running timer">
+    <span class="tp-dot"></span><span class="tp-title" id="timer-pill-title">Quest</span><span class="tp-time" id="timer-pill-time">00:00</span>
+  </button>
+
+  <div id="onboarding" role="dialog" aria-modal="true" aria-label="Welcome to Arc 365">
+    <div class="ob-card">
+      <div class="ob-dots"><span class="ob-dot on"></span><span class="ob-dot"></span><span class="ob-dot"></span></div>
+
+      <section class="ob-step active">
+        <div class="ob-mark">A</div>
+        <h1 class="ob-title ob-full">Welcome to Arc 365</h1>
+        <h1 class="ob-title ob-short">What should we call you?</h1>
+        <p class="ob-sub ob-full">Turn every day into quests, build streaks and climb the ranks — all year long.</p>
+        <label class="form-label ob-full" for="ob-name" style="margin-top:22px;">What should we call you?</label>
+        <input type="text" id="ob-name" class="form-input" maxlength="24" placeholder="Your first name" autocomplete="given-name">
+        <button class="modal-save-btn" id="ob-next-1" type="button" style="margin-top:14px;">Continue</button>
+        <div class="ob-restore" id="ob-restore">
+          <div class="ob-or">Already using Arc 365?</div>
+          <button class="google-btn" id="ob-restore-btn" type="button" style="margin-top:8px;">
+            <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>
+            <span>Sign in to restore my progress</span>
+          </button>
+        </div>
+        <button class="ob-link ob-short" id="ob-skip-name" type="button">Not now</button>
+      </section>
+
+      <section class="ob-step">
+        <h1 class="ob-title">Pick a starting plan</h1>
+        <p class="ob-sub">You can edit, pause or replace any of it later in Quests → Set Lists.</p>
+        <button class="ob-plan selected" data-plan="athlete" type="button"><span class="ob-plan-icon">🏀</span><span><b>Athlete</b><small>Skill work, lifting, conditioning, recovery and daily habits — 8 set lists.</small></span></button>
+        <button class="ob-plan" data-plan="student" type="button"><span class="ob-plan-icon">📚</span><span><b>Student</b><small>Homework and study on school days, plus daily workout, reading and journaling.</small></span></button>
+        <button class="ob-plan" data-plan="blank" type="button"><span class="ob-plan-icon">✨</span><span><b>Start fresh</b><small>An empty board — build your own set lists from scratch.</small></span></button>
+        <button class="modal-save-btn" id="ob-next-2" type="button" style="margin-top:16px;">Continue</button>
+        <button class="ob-link" id="ob-back-2" type="button">Back</button>
+      </section>
+
+      <section class="ob-step">
+        <div class="ob-mark">✓</div>
+        <h1 class="ob-title" id="ob-done-title">You're all set.</h1>
+        <p class="ob-sub" id="ob-done-lists"></p>
+        <ul class="ob-tips">
+          <li><span>▶</span><div><b>Time a quest</b>Tap ▶ on any quest, then ✓ when done — the minutes fill in for you.</div></li>
+          <li><span>‹</span><div><b>Missed a day?</b>Use the arrows by the date to check off yesterday.</div></li>
+          <li><span>☁️</span><div><b>Keep it safe</b>Sign in with Google in SYS to sync across devices.</div></li>
+        </ul>
+        <button class="modal-save-btn" id="ob-finish" type="button" style="margin-top:18px;">Let's go</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="update-toast" role="status" aria-live="polite">
+    <span>✨ A new version of Arc 365 is ready</span>
+    <button id="update-reload-btn" type="button">Update</button>
+  </div>
   <div id="rankup-overlay" role="dialog" aria-label="Rank up">
     <div class="ru-eyebrow">RANK UP</div>
     <div id="ru-emblem-wrap"></div>
@@ -1461,6 +1600,7 @@
     <div class="modal-handle"></div>
     <h3 style="margin-bottom:6px;">Task Complete</h3>
     <div class="time-modal-quest-name" id="time-modal-quest-name">Quest name</div>
+    <div class="time-timer-note" id="time-timer-note" style="display:none;"></div>
     <label class="form-label">How much time did you spend?</label>
     <div class="time-quick-grid" id="time-quick-grid">
       <button class="time-quick-btn" data-min="15">15 min</button>
