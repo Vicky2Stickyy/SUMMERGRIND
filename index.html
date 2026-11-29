@@ -109,6 +109,44 @@
   .qcat-label { font-size: 9px; color: var(--text-faint); font-weight: 700; text-align: center; }
 
   .quest-list { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ============ SET LISTS ============ */
+  .quest-head-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .quest-head-row h2 { margin-bottom: 0; }
+  .setlist-open-btn { background: var(--surface-hi); border: 1px solid var(--border-hi); color: var(--text); font-size: 11.5px; font-weight: 800; padding: 8px 14px; border-radius: 100px; white-space: nowrap; }
+  .quest-head-row + .quest-date { margin-top: 6px; }
+  .active-lists-row { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 20px; }
+  .active-list-chip { font-size: 10.5px; font-weight: 800; color: var(--text-dim); background: var(--surface); border: 1px solid var(--border); padding: 4px 10px; border-radius: 100px; }
+  .setlist-card { background: var(--surface-hi); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
+  .setlist-card.off { opacity: 0.55; }
+  .setlist-card-main { flex: 1; min-width: 0; text-align: left; }
+  .setlist-card-name { font-size: 14.5px; font-weight: 800; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .setlist-card-sub { font-size: 11px; color: var(--text-faint); font-weight: 600; margin-top: 6px; }
+  .day-dots { display: flex; gap: 4px; }
+  .day-dot { width: 20px; height: 20px; border-radius: 50%; font-size: 9.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--text-faint); }
+  .day-dot.on { background: var(--accent-gradient); color: #fff; }
+  .day-pills { display: flex; justify-content: space-between; gap: 6px; }
+  .day-pill { flex: 1; aspect-ratio: 1; max-width: 44px; border-radius: 50%; background: var(--surface-hi); border: 1px solid var(--border); color: var(--text-dim); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; transition: transform 0.12s ease; }
+  .day-pill:active { transform: scale(0.92); }
+  .day-pill.on { background: var(--accent-gradient); border-color: transparent; color: #fff; }
+  .day-presets { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .day-preset { font-size: 10.5px; font-weight: 800; color: var(--text-dim); background: var(--surface-hi); border: 1px solid var(--border); padding: 5px 10px; border-radius: 100px; }
+  .sl-task-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--surface-hi); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; }
+  .sl-task-move { display: flex; flex-direction: column; gap: 2px; }
+  .sl-task-move button { color: var(--text-faint); font-size: 10px; line-height: 1; padding: 2px 4px; }
+  .sl-task-move button:disabled { opacity: 0.25; }
+  .sl-task-info { flex: 1; min-width: 0; }
+  .sl-task-title { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sl-task-meta { font-size: 11px; color: var(--text-faint); font-weight: 600; margin-top: 2px; }
+  .sl-task-remove { color: var(--text-faint); font-size: 14px; padding: 4px 6px; }
+  .sl-add-box { border: 1px dashed var(--border-hi); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+  .sl-add-btn { width: 100%; padding: 12px; border-radius: 12px; background: var(--surface-hi); border: 1px solid var(--border-hi); color: var(--text); font-weight: 800; font-size: 13px; }
+  .sl-library-btn { font-size: 11px; font-weight: 800; color: var(--accent-3); padding: 2px 0; }
+  .sl-section-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .sl-section-label .form-label { margin-bottom: 0; }
+  .sl-error { color: #FF5470; font-size: 11.5px; font-weight: 700; margin: -6px 0 12px; display: none; }
+  .sl-hint { font-size: 11.5px; color: var(--text-faint); margin: -6px 0 16px; line-height: 1.45; }
+  .modal-delete-link { width: 100%; padding: 12px; color: #FF5470; font-weight: 700; font-size: 13px; margin-top: 6px; }
   .quest-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; display: flex; align-items: stretch; gap: 16px; transition: all 0.2s; position: relative; overflow: hidden; }
   .quest-card.completed { border-color: var(--success); background: rgba(16, 185, 129, 0.05); }
   .quest-card.completed .quest-title { color: var(--text-dim); text-decoration: line-through; }
@@ -144,7 +182,7 @@
   .status-done { color: var(--text-faint); }
 
   /* Modal / bottom sheet (shared pattern for New Task, etc.) */
-  .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.75); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  .modal-backdrop { position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,0.75); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
   .modal-backdrop.open { opacity: 1; pointer-events: auto; }
   .modal-sheet { width: 100%; max-width: 500px; background: var(--surface); border: 1px solid var(--border-hi); border-bottom: none; border-radius: 26px 26px 0 0; padding: 10px 22px 28px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.16,1,0.3,1); max-height: 88vh; overflow-y: auto; }
   .modal-backdrop.open .modal-sheet { transform: translateY(0); }
@@ -648,8 +686,12 @@
   </div>
 
   <div class="view" id="view-quests">
-    <h2>Quest Board</h2>
+    <div class="quest-head-row">
+      <h2>Quest Board</h2>
+      <button class="setlist-open-btn" id="open-setlists-btn">📋 Set Lists</button>
+    </div>
     <div class="quest-date" id="quest-date">Monday, January 1</div>
+    <div class="active-lists-row" id="active-lists-row"></div>
 
     <div class="qcat-row" id="qcat-row">
       <div class="qcat-dial" data-cat="Basketball">
@@ -1109,6 +1151,69 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="setlists-modal-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3 style="margin-bottom:6px;">Set Lists</h3>
+    <div class="sl-hint">Each set list is a group of quests that shows up on the days you pick. Turn lists on or off as your season changes — everything that's on for today lands on your Quest Board.</div>
+    <div id="setlists-list"></div>
+    <button class="modal-save-btn" id="new-setlist-btn">+ New Set List</button>
+    <button class="modal-cancel-btn" id="setlists-close-btn">Done</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="setlist-edit-backdrop">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h3 style="margin-bottom:16px;" id="setlist-edit-heading">New Set List</h3>
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input type="text" id="setlist-name-input" class="form-input" placeholder="e.g. Winter Weekdays" maxlength="40">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Days</label>
+      <div class="day-pills" id="setlist-day-pills"></div>
+      <div class="day-presets">
+        <button type="button" class="day-preset" data-preset="all">Every day</button>
+        <button type="button" class="day-preset" data-preset="weekdays">Weekdays</button>
+        <button type="button" class="day-preset" data-preset="weekends">Weekends</button>
+        <button type="button" class="day-preset" data-preset="none">Clear</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quests</label>
+      <div id="setlist-task-rows"></div>
+    </div>
+    <div class="sl-add-box">
+      <div class="sl-section-label">
+        <label class="form-label">Add a quest</label>
+        <button type="button" class="sl-library-btn" id="setlist-library-btn">Pick from library ›</button>
+      </div>
+      <div class="form-group">
+        <input type="text" id="setlist-task-title" class="form-input" placeholder="e.g. Indoor Conditioning" maxlength="50">
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Category</label>
+          <button type="button" class="field-btn" id="setlist-task-cat-btn" data-value="Fitness">
+            <span id="setlist-task-cat-btn-text">💪 Fitness</span>
+            <svg class="fb-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="form-group" style="flex:1;">
+          <label class="form-label">Target Minutes</label>
+          <input type="number" inputmode="numeric" id="setlist-task-mins" class="form-input" placeholder="30" min="1" max="600">
+        </div>
+      </div>
+      <button type="button" class="sl-add-btn" id="setlist-task-add-btn">+ Add Quest</button>
+    </div>
+    <div class="sl-error" id="setlist-error"></div>
+    <button class="modal-save-btn" id="setlist-save-btn">Save Set List</button>
+    <button class="modal-cancel-btn" id="setlist-cancel-btn">Cancel</button>
+    <button class="modal-delete-link" id="setlist-delete-btn">Delete Set List</button>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="sleep-modal-backdrop">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -1369,6 +1474,8 @@
       minutesTrained: 0,
       days: {},
       tasks: [],
+      setLists: [],
+      summerPlanEnabled: true,
       unlockedAchievements: [],
       achievementDates: {},
       streakFreezes: 0,
@@ -1396,6 +1503,8 @@
         treeCompletions: Object.assign(base.treeCompletions, parsed.treeCompletions || {}),
         days: days,
         tasks: parsed.tasks || [],
+        setLists: Array.isArray(parsed.setLists) ? parsed.setLists : [],
+        summerPlanEnabled: parsed.summerPlanEnabled !== false,
         unlockedAchievements: parsed.unlockedAchievements || [],
         achievementDates: parsed.achievementDates || {},
         streakFreezes: parsed.streakFreezes || 0,
@@ -1641,6 +1750,7 @@
       const task = STATE.tasks.find(t => t.id === id.slice(5));
       return task ? task.category : null;
     }
+    if (id.startsWith('sl:')) { const m = setListQuestMeta(id); return m ? m.category : null; }
     const [dow, idx] = id.split('-').map(Number);
     const name = WEEKLY_PLAN[dow][idx];
     return TASK_LIBRARY[name] ? TASK_LIBRARY[name].category : null;
@@ -1651,6 +1761,7 @@
       const task = STATE.tasks.find(t => t.id === id.slice(5));
       return task ? task.title : null;
     }
+    if (id.startsWith('sl:')) { const m = setListQuestMeta(id); return m ? m.title : null; }
     const [dow, idx] = id.split('-').map(Number);
     return WEEKLY_PLAN[dow][idx];
   }
@@ -1710,16 +1821,54 @@
   }
 
   // ---------- Quests engine ----------
+  // ---------- Set lists ----------
+  // A set list is a named group of quests that applies on chosen days of the week.
+  // Quest ids for set-list items are "sl:<listId>:<itemId>". Each completion also
+  // snapshots the quest's title/category into the day log (questMeta), so history
+  // stays correct even after a list is edited or deleted.
+  const DAY_LETTERS = ['S','M','T','W','T','F','S'];
+  const DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function slUid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function xpForMinutes(mins) { return Math.max(20, Math.round((mins * 2.5) / 10) * 10); }
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function setListQuestMeta(id) {
+    const [, listId, itemId] = id.split(':');
+    const list = STATE.setLists.find(l => l.id === listId);
+    const item = list && list.items.find(i => i.id === itemId);
+    if (item) return { title: item.title, category: item.category };
+    // Item was removed from its list (or the list was deleted) — fall back to the snapshot.
+    for (const k in STATE.days) {
+      const qm = STATE.days[k].questMeta;
+      if (qm && qm[id]) return qm[id];
+    }
+    return null;
+  }
+  function setListsForDay(dow) {
+    return STATE.setLists.filter(l => l.enabled !== false && l.days.includes(dow) && l.items.length > 0);
+  }
+
   function buildTodaysQuests() {
     const dow = new Date().getDay();
     const dayLog = STATE.days[todayKey()];
-    const fixedQuests = WEEKLY_PLAN[dow].map((name, i) => {
-      const meta = TASK_LIBRARY[name];
-      const id = `${dow}-${i}`;
+    const makeQuest = (id, title, category, baseXp, time, listName) => {
       const completed = !!(dayLog && dayLog.completedIds.includes(id));
-      const earnedXp = (completed && dayLog.completionXp && dayLog.completionXp[id] != null) ? dayLog.completionXp[id] : meta.xp;
+      const earnedXp = (completed && dayLog.completionXp && dayLog.completionXp[id] != null) ? dayLog.completionXp[id] : baseXp;
       const timeSpent = (completed && dayLog.timeSpent && dayLog.timeSpent[id] != null) ? dayLog.timeSpent[id] : null;
-      return { id, title: name, category: meta.category, xp: earnedXp, time: meta.time, timeSpent, completed };
+      return { id, title, category, xp: earnedXp, baseXp, time, timeSpent, completed, listName };
+    };
+    const summerQuests = STATE.summerPlanEnabled
+      ? WEEKLY_PLAN[dow].map((name, i) => {
+          const meta = TASK_LIBRARY[name];
+          return makeQuest(`${dow}-${i}`, name, meta.category, meta.xp, meta.time, null);
+        })
+      : [];
+    const listQuests = [];
+    setListsForDay(dow).forEach(list => {
+      list.items.forEach(item => {
+        listQuests.push(makeQuest(`sl:${list.id}:${item.id}`, item.title, item.category, item.xp, `${item.minutes}m`, list.name));
+      });
     });
     const sleepCompleted = !!(dayLog && dayLog.sleep);
     const sleepQuest = {
@@ -1731,7 +1880,7 @@
       completed: sleepCompleted,
       isSleepQuest: true
     };
-    return [sleepQuest, ...fixedQuests];
+    return [sleepQuest, ...summerQuests, ...listQuests];
   }
   let quests = buildTodaysQuests();
 
@@ -1763,7 +1912,7 @@
         </div>
       </button>
       <div class="quest-details">
-        <div class="quest-title">${q.title}</div>
+        <div class="quest-title">${escapeHtml(q.title)}</div>
         <div class="quest-meta">${metaHTML}</div>
       </div>
     `;
@@ -1774,6 +1923,8 @@
     const container = document.getElementById('full-quest-list');
     container.innerHTML = '';
     quests.forEach(q => renderQuestCard(container, q));
+    if (quests.length === 1) container.insertAdjacentHTML('beforeend', `<div class="empty-hint">No quests scheduled for today. Tap <b>📋 Set Lists</b> to build a set list for this day.</div>`);
+    renderActiveListChips();
     updateDial();
     updateCategoryDials();
   }
@@ -1919,6 +2070,8 @@
     day.minutes += minutesSpent;
     day.completionXp[id] = earnedXp;
     day.timeSpent[id] = minutesSpent;
+    if (!day.questMeta) day.questMeta = {};
+    day.questMeta[id] = { title: quest.title, category: quest.category };
 
     STATE.totalXP += earnedXp;
     STATE.totalCompletions += 1;
@@ -1957,7 +2110,7 @@
     const minutesSpent = (day.timeSpent && day.timeSpent[id] != null) ? day.timeSpent[id] : parseMinutes(quest.time);
 
     quest.completed = false;
-    quest.xp = TASK_LIBRARY[quest.title] ? TASK_LIBRARY[quest.title].xp : earnedXp;
+    quest.xp = quest.baseXp != null ? quest.baseXp : (TASK_LIBRARY[quest.title] ? TASK_LIBRARY[quest.title].xp : earnedXp);
     quest.timeSpent = null;
     day.completedIds = day.completedIds.filter(x => x !== id);
     day.xp = Math.max(0, day.xp - earnedXp);
@@ -2233,6 +2386,254 @@
       if (!start || !end || new Date(end + 'T00:00:00') < new Date(start + 'T00:00:00')) return;
       addTask(title, category, priority, start, end);
       closeTaskModal();
+    });
+  }
+
+  /* ============ SET LISTS MANAGER ============ */
+  const SL_CATEGORY_OPTIONS = TASK_CATEGORY_OPTIONS.filter(o => o.value);
+  let slDraft = null; // { id|null, name, days:[], items:[] } while the editor is open
+
+  function rebuildQuestBoard() {
+    quests = buildTodaysQuests();
+    renderQuests();
+    updateHomeStats();
+  }
+
+  function renderActiveListChips() {
+    const row = document.getElementById('active-lists-row');
+    if (!row) return;
+    const dow = new Date().getDay();
+    const names = [];
+    if (STATE.summerPlanEnabled) names.push('☀️ Summer Plan');
+    setListsForDay(dow).forEach(l => names.push(`📋 ${escapeHtml(l.name)}`));
+    row.innerHTML = names.map(n => `<span class="active-list-chip">${n}</span>`).join('');
+    row.style.display = names.length ? 'flex' : 'none';
+  }
+
+  function dayDotsHTML(days) {
+    return `<div class="day-dots">${DAY_LETTERS.map((d, i) => `<span class="day-dot ${days.includes(i) ? 'on' : ''}">${d}</span>`).join('')}</div>`;
+  }
+
+  function renderSetListsManager() {
+    const wrap = document.getElementById('setlists-list');
+    const cards = [];
+    cards.push(`
+      <div class="setlist-card ${STATE.summerPlanEnabled ? '' : 'off'}">
+        <div class="setlist-card-main">
+          <div class="setlist-card-name">☀️ Summer Plan</div>
+          ${dayDotsHTML([0,1,2,3,4,5,6])}
+          <div class="setlist-card-sub">Original built-in daily schedule</div>
+        </div>
+        <div class="toggle ${STATE.summerPlanEnabled ? 'on' : ''}" data-sl-toggle="summer"><div class="toggle-knob"></div></div>
+      </div>`);
+    STATE.setLists.forEach(l => {
+      const on = l.enabled !== false;
+      const mins = l.items.reduce((sum, i) => sum + i.minutes, 0);
+      const xp = l.items.reduce((sum, i) => sum + i.xp, 0);
+      cards.push(`
+        <div class="setlist-card ${on ? '' : 'off'}">
+          <button class="setlist-card-main" data-sl-edit="${l.id}">
+            <div class="setlist-card-name">${escapeHtml(l.name)}</div>
+            ${dayDotsHTML(l.days)}
+            <div class="setlist-card-sub">${l.items.length} quest${l.items.length === 1 ? '' : 's'} • ${mins}m • ${xp} XP · Tap to edit</div>
+          </button>
+          <div class="toggle ${on ? 'on' : ''}" data-sl-toggle="${l.id}"><div class="toggle-knob"></div></div>
+        </div>`);
+    });
+    if (STATE.setLists.length === 0) cards.push(`<div class="empty-hint" style="padding:12px 4px 18px;">No set lists yet — create one for your winter routine and pick the days it runs.</div>`);
+    wrap.innerHTML = cards.join('');
+  }
+
+  function openSetListsManager() {
+    renderSetListsManager();
+    document.getElementById('setlists-modal-backdrop').classList.add('open');
+  }
+  function closeSetListsManager() { document.getElementById('setlists-modal-backdrop').classList.remove('open'); }
+
+  function openSetListEditor(listId) {
+    const existing = listId ? STATE.setLists.find(l => l.id === listId) : null;
+    slDraft = existing
+      ? { id: existing.id, name: existing.name, days: [...existing.days], items: existing.items.map(i => ({ ...i })) }
+      : { id: null, name: '', days: [1, 2, 3, 4, 5], items: [] };
+    document.getElementById('setlist-edit-heading').innerText = existing ? 'Edit Set List' : 'New Set List';
+    document.getElementById('setlist-name-input').value = slDraft.name;
+    document.getElementById('setlist-delete-btn').style.display = existing ? 'block' : 'none';
+    document.getElementById('setlist-task-title').value = '';
+    document.getElementById('setlist-task-mins').value = '';
+    showSetListError('');
+    renderSetListDays();
+    renderSetListItems();
+    document.getElementById('setlist-edit-backdrop').classList.add('open');
+  }
+  function closeSetListEditor() { document.getElementById('setlist-edit-backdrop').classList.remove('open'); slDraft = null; }
+
+  function showSetListError(msg) {
+    const el = document.getElementById('setlist-error');
+    el.innerText = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+
+  function renderSetListDays() {
+    document.getElementById('setlist-day-pills').innerHTML = DAY_LETTERS.map((d, i) =>
+      `<button type="button" class="day-pill ${slDraft.days.includes(i) ? 'on' : ''}" data-day="${i}" aria-label="${DAY_SHORT[i]}">${d}</button>`).join('');
+  }
+
+  function renderSetListItems() {
+    const wrap = document.getElementById('setlist-task-rows');
+    if (slDraft.items.length === 0) {
+      wrap.innerHTML = `<div class="empty-hint" style="padding:10px 4px;">No quests yet — add some below.</div>`;
+      return;
+    }
+    wrap.innerHTML = slDraft.items.map((item, idx) => {
+      const cat = CATEGORY_DEFS.find(c => c.name === item.category);
+      return `
+        <div class="sl-task-row">
+          <div class="sl-task-move">
+            <button type="button" data-sl-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Move up">▲</button>
+            <button type="button" data-sl-move="${idx}" data-dir="1" ${idx === slDraft.items.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button>
+          </div>
+          <div class="sl-task-info">
+            <div class="sl-task-title">${escapeHtml(item.title)}</div>
+            <div class="sl-task-meta">${cat ? cat.icon + ' ' : ''}${item.category} • ${item.minutes}m • <span class="quest-xp">${item.xp} XP</span></div>
+          </div>
+          <button type="button" class="sl-task-remove" data-sl-remove="${idx}" aria-label="Remove">✕</button>
+        </div>`;
+    }).join('');
+  }
+
+  function addDraftItem(title, category, minutes, xp) {
+    slDraft.items.push({ id: slUid(), title, category, minutes, xp: xp != null ? xp : xpForMinutes(minutes) });
+    renderSetListItems();
+  }
+
+  function saveSetListDraft() {
+    const name = document.getElementById('setlist-name-input').value.trim();
+    if (!name) { showSetListError('Give this set list a name.'); document.getElementById('setlist-name-input').focus(); return; }
+    if (slDraft.days.length === 0) { showSetListError('Pick at least one day.'); return; }
+    if (slDraft.items.length === 0) { showSetListError('Add at least one quest.'); return; }
+    const days = [...slDraft.days].sort((a, b) => a - b);
+    if (slDraft.id) {
+      const list = STATE.setLists.find(l => l.id === slDraft.id);
+      Object.assign(list, { name, days, items: slDraft.items });
+    } else {
+      STATE.setLists.push({ id: slUid(), name, days, items: slDraft.items, enabled: true, createdAt: new Date().toISOString() });
+    }
+    saveState();
+    closeSetListEditor();
+    renderSetListsManager();
+    rebuildQuestBoard();
+  }
+
+  function wireSetLists() {
+    document.getElementById('open-setlists-btn').addEventListener('click', () => { haptic(); openSetListsManager(); });
+    document.getElementById('setlists-close-btn').addEventListener('click', closeSetListsManager);
+    document.getElementById('setlists-modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'setlists-modal-backdrop') closeSetListsManager(); });
+    document.getElementById('new-setlist-btn').addEventListener('click', () => { haptic(); openSetListEditor(null); });
+
+    document.getElementById('setlists-list').addEventListener('click', (e) => {
+      const toggle = e.target.closest('[data-sl-toggle]');
+      if (toggle) {
+        haptic(8);
+        const key = toggle.dataset.slToggle;
+        if (key === 'summer') STATE.summerPlanEnabled = !STATE.summerPlanEnabled;
+        else {
+          const list = STATE.setLists.find(l => l.id === key);
+          if (list) list.enabled = list.enabled === false;
+        }
+        saveState();
+        renderSetListsManager();
+        rebuildQuestBoard();
+        return;
+      }
+      const edit = e.target.closest('[data-sl-edit]');
+      if (edit) { haptic(8); openSetListEditor(edit.dataset.slEdit); }
+    });
+
+    document.getElementById('setlist-edit-backdrop').addEventListener('click', (e) => { if (e.target.id === 'setlist-edit-backdrop') closeSetListEditor(); });
+    document.getElementById('setlist-cancel-btn').addEventListener('click', closeSetListEditor);
+    document.getElementById('setlist-save-btn').addEventListener('click', saveSetListDraft);
+
+    document.getElementById('setlist-day-pills').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-day]');
+      if (!pill) return;
+      haptic(6);
+      const d = Number(pill.dataset.day);
+      slDraft.days = slDraft.days.includes(d) ? slDraft.days.filter(x => x !== d) : [...slDraft.days, d];
+      renderSetListDays();
+    });
+    document.querySelectorAll('.day-preset').forEach(btn => btn.addEventListener('click', () => {
+      haptic(6);
+      slDraft.days = { all: [0,1,2,3,4,5,6], weekdays: [1,2,3,4,5], weekends: [0,6], none: [] }[btn.dataset.preset];
+      renderSetListDays();
+    }));
+
+    document.getElementById('setlist-task-rows').addEventListener('click', (e) => {
+      const rm = e.target.closest('[data-sl-remove]');
+      if (rm) { haptic(8); slDraft.items.splice(Number(rm.dataset.slRemove), 1); renderSetListItems(); return; }
+      const mv = e.target.closest('[data-sl-move]');
+      if (mv && !mv.disabled) {
+        const i = Number(mv.dataset.slMove), j = i + Number(mv.dataset.dir);
+        [slDraft.items[i], slDraft.items[j]] = [slDraft.items[j], slDraft.items[i]];
+        renderSetListItems();
+      }
+    });
+
+    document.getElementById('setlist-task-cat-btn').addEventListener('click', () => {
+      openOptionPicker('Category', SL_CATEGORY_OPTIONS, document.getElementById('setlist-task-cat-btn').dataset.value, (opt) => {
+        setFieldBtnValue('setlist-task-cat-btn', 'setlist-task-cat-btn-text', opt.value, opt.label);
+      });
+    });
+
+    document.getElementById('setlist-task-add-btn').addEventListener('click', () => {
+      const titleEl = document.getElementById('setlist-task-title');
+      const minsEl = document.getElementById('setlist-task-mins');
+      const title = titleEl.value.trim();
+      const minutes = parseInt(minsEl.value, 10);
+      if (!title) { titleEl.focus(); return; }
+      if (!minutes || minutes < 1) { minsEl.focus(); return; }
+      haptic(10);
+      addDraftItem(title, document.getElementById('setlist-task-cat-btn').dataset.value, Math.min(minutes, 600));
+      titleEl.value = '';
+      minsEl.value = '';
+      showSetListError('');
+    });
+
+    document.getElementById('setlist-library-btn').addEventListener('click', () => {
+      const options = Object.keys(TASK_LIBRARY).map(name => {
+        const meta = TASK_LIBRARY[name];
+        const cat = CATEGORY_DEFS.find(c => c.name === meta.category);
+        return { value: name, label: `${name} · ${meta.time}`, color: cat ? cat.color : null };
+      });
+      openOptionPicker('Add from library', options, null, (opt) => {
+        const meta = TASK_LIBRARY[opt.value];
+        addDraftItem(opt.value, meta.category, parseMinutes(meta.time), meta.xp);
+        showSetListError('');
+      });
+    });
+
+    document.getElementById('setlist-delete-btn').addEventListener('click', () => {
+      if (!slDraft || !slDraft.id) return;
+      const id = slDraft.id;
+      showConfirm({
+        icon: '🗑️', title: 'Delete this set list?', message: "Its quests will disappear from your Quest Board. XP you've already earned stays.",
+        confirmLabel: 'Delete', danger: true,
+        onConfirm: () => {
+          // Snapshot any completions so history keeps the right names/categories.
+          const list = STATE.setLists.find(l => l.id === id);
+          if (list) Object.values(STATE.days).forEach(day => day.completedIds.forEach(cid => {
+            if (!cid.startsWith(`sl:${id}:`)) return;
+            const item = list.items.find(i => cid === `sl:${id}:${i.id}`);
+            if (!item) return;
+            if (!day.questMeta) day.questMeta = {};
+            if (!day.questMeta[cid]) day.questMeta[cid] = { title: item.title, category: item.category };
+          }));
+          STATE.setLists = STATE.setLists.filter(l => l.id !== id);
+          saveState();
+          closeSetListEditor();
+          renderSetListsManager();
+          rebuildQuestBoard();
+        }
+      });
     });
   }
 
@@ -3213,6 +3614,7 @@
   renderQuests();
   renderTasks();
   wireTaskModal();
+  wireSetLists();
   wireTimeModal();
   updateHomeStats();
   wireHomeCategoryRow();
