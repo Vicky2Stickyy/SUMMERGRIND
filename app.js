@@ -2684,7 +2684,9 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     document.getElementById('google-signin-btn').addEventListener('click', async (e) => {
       haptic(10);
       e.currentTarget.disabled = true;
-      const { error } = await CLOUD.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+      // Return to the folder URL (e.g. https://vicky2stickyy.github.io/summergrind/), which must match
+      // Supabase → Authentication → URL Configuration exactly, whether the app was opened via / or /index.html.
+      const { error } = await CLOUD.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', location.href).href } });
       if (error) { e.currentTarget.disabled = false; logClientError('signin', error); showConfirm({ icon: '⚠️', title: "Couldn't start sign-in", message: 'Please try again in a moment.', hideCancel: true, confirmLabel: 'OK' }); }
     });
     document.getElementById('sync-now-btn').addEventListener('click', () => { haptic(8); reconcileWithCloud(); });
