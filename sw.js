@@ -1,4 +1,4 @@
-const CACHE = "summer-grind-v12";
+const CACHE = "summer-grind-v13";
 const ASSETS = [
   "./",
   "./index.html",

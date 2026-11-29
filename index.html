@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Life OS | Level Up</title>
 
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0B0614">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,10 +21,16 @@
 <style>
   :root {
     --bg: #000000;
-    --surface: #0E0E10;
-    --surface-hi: #18181B;
-    --border: #222226;
-    --border-hi: #333338;
+    --void: #000000;
+    --surface: rgba(255, 255, 255, 0.055);
+    --surface-hi: rgba(255, 255, 255, 0.09);
+    --border: rgba(255, 255, 255, 0.10);
+    --border-hi: rgba(255, 255, 255, 0.17);
+    --surface-solid: #0E0E12;
+    --glass-fill: linear-gradient(155deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.04) 42%, rgba(255,255,255,0.025) 100%);
+    --glass-blur: blur(22px) saturate(175%);
+    --glass-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.04), inset 1px 0 0 rgba(255,255,255,0.05), 0 12px 32px -14px rgba(0,0,0,0.75);
+    --glass-edge: rgba(255, 255, 255, 0.12);
     --text: #F4F4F5;
     --text-dim: #A1A1AA;
     --text-faint: #52525B;
@@ -48,10 +54,10 @@
   button { border: none; background: none; color: inherit; cursor: pointer; padding: 0; font-family: inherit; }
   .glass { background: rgba(14, 14, 16, 0.65); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
 
-  #app { display: flex; flex-direction: column; height: 100%; max-width: 500px; margin: 0 auto; position: relative; background: var(--bg); }
+  #app { display: flex; flex-direction: column; height: 100%; max-width: 500px; margin: 0 auto; position: relative; z-index: 1; background: transparent; }
   
   .view { display: none; flex: 1; overflow-y: auto; padding: calc(var(--safe-top) + 20px) 20px calc(var(--safe-bottom) + 100px); animation: fadeIn 0.3s ease; position: relative; }
-  .skeleton-overlay { position: absolute; inset: 0; background: var(--bg); z-index: 5; padding: calc(var(--safe-top) + 20px) 20px; display: none; }
+  .skeleton-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.72); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); z-index: 5; padding: calc(var(--safe-top) + 20px) 20px; display: none; }
   .skeleton-overlay.show { display: block; }
   .view.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -470,7 +476,7 @@
   .xp-chart-path { fill: none; stroke: url(#xpLineGrad); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .xp-chart-area { fill: url(#xpAreaGrad); opacity: 0.5; }
   .xp-chart-dot { fill: var(--bg); stroke: var(--accent-2); stroke-width: 2; opacity: 0; transition: opacity .15s ease; }
-  .xp-tooltip { position: absolute; background: var(--surface-hi); border: 1px solid var(--border-hi); border-radius: 10px; padding: 8px 11px; font-size: 11px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .15s ease; transform: translate(-50%, -110%); white-space: nowrap; }
+  .xp-tooltip { position: absolute; background: rgba(30,24,42,0.88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--border-hi); border-radius: 10px; padding: 8px 11px; font-size: 11px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .15s ease; transform: translate(-50%, -110%); white-space: nowrap; }
   .xp-tooltip.show { opacity: 1; }
   .xp-tooltip .xt-xp { color: var(--accent-3); }
   .chart-svg-holder { position: relative; }
@@ -584,6 +590,137 @@
   .floating-xp { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--accent-3); font-weight: 800; font-size: 24px; font-family: 'JetBrains Mono'; text-shadow: 0 0 20px rgba(255, 122, 69, 0.5); opacity: 0; pointer-events: none; z-index: 999; }
   @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 0); } 20% { opacity: 1; transform: translate(-50%, -20px); } 80% { opacity: 1; transform: translate(-50%, -40px); } 100% { opacity: 0; transform: translate(-50%, -60px); } }
 
+
+  /* =====================================================================
+     LIQUID GLASS LAYER
+     Content floats as frosted, light-catching glass over a slowly drifting
+     field of the app's own purple / pink / orange light.
+  ===================================================================== */
+  #ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(120% 80% at 50% 0%, #0B0614 0%, #000 60%); }
+  #ambient .orb { position: absolute; border-radius: 50%; will-change: transform; opacity: 0.55; }
+  #ambient .orb-1 { width: 520px; height: 520px; top: -160px; left: -180px; background: radial-gradient(circle, rgba(155,93,229,0.75) 0%, rgba(155,93,229,0) 65%); animation: orbDrift1 26s ease-in-out infinite alternate; }
+  #ambient .orb-2 { width: 460px; height: 460px; top: 32%; right: -200px; background: radial-gradient(circle, rgba(240,54,124,0.6) 0%, rgba(240,54,124,0) 65%); animation: orbDrift2 32s ease-in-out infinite alternate; }
+  #ambient .orb-3 { width: 480px; height: 480px; bottom: -200px; left: -60px; background: radial-gradient(circle, rgba(255,122,69,0.45) 0%, rgba(255,122,69,0) 65%); animation: orbDrift3 38s ease-in-out infinite alternate; }
+  #ambient .grain { position: absolute; inset: 0; opacity: 0.05; background-image: radial-gradient(rgba(255,255,255,0.8) 0.5px, transparent 0.6px); background-size: 3px 3px; }
+  @keyframes orbDrift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(140px, 120px) scale(1.15); } }
+  @keyframes orbDrift2 { from { transform: translate(0,0) scale(1.05); } to { transform: translate(-160px, -90px) scale(0.9); } }
+  @keyframes orbDrift3 { from { transform: translate(0,0) scale(0.95); } to { transform: translate(120px, -140px) scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) { #ambient .orb { animation: none; } }
+
+  /* Every card surface becomes glass */
+  .header-card, .stat-card, .cat-icon, .quest-card, .task-item-card, .item-card,
+  .attr-card, .buff-card, .tree-card, .equip-card, .achv-card, .chart-card,
+  .snapshot-card, .cat-prog-card, .pr-card, .trend-card, .review-card, .year-card,
+  .tl-card, .coach-card, .boss-card, .mission-final-card, .sl-card, .cal-detail, .rank-ladder-card {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-shadow);
+  }
+  .header-card, .snapshot-card, .year-card, .boss-card { background: linear-gradient(155deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 45%, rgba(155,93,229,0.06) 100%); }
+  .header-card::before, .boss-card::before, .snapshot-card::before { opacity: 1.4; filter: saturate(1.3); }
+  .quest-card { transition: transform 0.18s cubic-bezier(.34,1.56,.64,1), background 0.25s ease, border-color 0.25s ease; }
+  .quest-card:active, .task-item-card:active, .stat-card:active, .sl-card:active { transform: scale(0.985); }
+  .quest-card.completed { background: linear-gradient(155deg, rgba(16,185,129,0.16), rgba(16,185,129,0.04)); border-color: rgba(16,185,129,0.45); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 10px 30px -14px rgba(16,185,129,0.45); }
+  .check-circle { background: rgba(255,255,255,0.04); box-shadow: inset 0 1px 2px rgba(0,0,0,0.4); }
+  .quest-card.completed .check-circle { box-shadow: 0 0 14px rgba(16,185,129,0.6); }
+
+  /* Liquid accent: glossy gradient pills */
+  .add-task-btn, .modal-save-btn, .day-chip.on, .quality-chip.active, .char-lvl-chip-inner, .achv-art, .boot-mark, .coach-avatar {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -2px 6px rgba(0,0,0,0.18), 0 8px 22px -8px rgba(240,54,124,0.55);
+  }
+  .modal-save-btn { position: relative; overflow: hidden; }
+  .modal-save-btn::after, .add-task-btn::after { content: ''; position: absolute; inset: 0 0 50% 0; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0)); pointer-events: none; }
+  .add-task-btn { position: relative; overflow: hidden; }
+  .modal-cancel-btn, .setlist-open-btn, .sl-add-btn, .range-tab, .day-preset, .boss-meta-chip, .attr-tag {
+    background: rgba(255,255,255,0.07); border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .form-input, .field-btn, .day-chip, .quality-chip, .sl-item-row {
+    background: rgba(255,255,255,0.06); border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.35), inset 0 -1px 0 rgba(255,255,255,0.05);
+  }
+  .form-input:focus { outline: none; border-color: rgba(155,93,229,0.7); box-shadow: 0 0 0 3px rgba(155,93,229,0.22), inset 0 1px 2px rgba(0,0,0,0.35); }
+  .toggle { background: rgba(255,255,255,0.12); box-shadow: inset 0 1px 3px rgba(0,0,0,0.45); }
+  .toggle.on { background: linear-gradient(135deg, #10B981, #34D399); box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 0 14px rgba(16,185,129,0.45); }
+  .toggle-knob { box-shadow: 0 2px 6px rgba(0,0,0,0.4), inset 0 1px 0 #fff; }
+  .xp-bar-container, .char-xp-bar-bg, .boss-bar-bg, .attr-card-bar-bg, .tree-bar-bg { background: rgba(255,255,255,0.08); box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); }
+  .xp-bar-fill, .char-xp-bar-fill, .boss-bar-fill, .attr-card-bar-fill, .tree-bar-fill { box-shadow: 0 0 14px rgba(240,54,124,0.45), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .dial-track, .qcat-ring-track { stroke: rgba(255,255,255,0.08); }
+  .dial-fill { filter: drop-shadow(0 0 8px rgba(240,54,124,0.55)); }
+
+  /* Floating glass dock */
+  .bottom-nav {
+    left: 14px; right: 14px; bottom: calc(var(--safe-bottom) * 0.5 + 8px); height: 66px; padding: 6px; max-width: 472px;
+    border-radius: 26px; border: 1px solid rgba(255,255,255,0.16);
+    background: linear-gradient(160deg, rgba(40,32,52,0.55), rgba(18,16,24,0.55));
+    -webkit-backdrop-filter: blur(28px) saturate(190%); backdrop-filter: blur(28px) saturate(190%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), inset 0 -1px 0 rgba(255,255,255,0.05), 0 18px 40px -12px rgba(0,0,0,0.85);
+    gap: 4px;
+  }
+  .nav-item { border-radius: 20px; transition: color 0.2s, background 0.3s, box-shadow 0.3s, transform 0.2s cubic-bezier(.34,1.56,.64,1); }
+  .nav-item:active { transform: scale(0.92); }
+  .nav-item.active { background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 14px -6px rgba(155,93,229,0.6); }
+  .nav-item.active svg { color: #fff; filter: drop-shadow(0 0 6px rgba(240,54,124,0.7)); }
+  .nav-label { font-size: 9.5px; }
+
+  /* Sheets: thick, clear glass */
+  .modal-backdrop { background: rgba(0,0,0,0.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .modal-sheet {
+    background: linear-gradient(170deg, rgba(42,34,56,0.72), rgba(16,14,22,0.78));
+    -webkit-backdrop-filter: blur(40px) saturate(190%); backdrop-filter: blur(40px) saturate(190%);
+    border: 1px solid rgba(255,255,255,0.16); border-bottom: none;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 -20px 50px -10px rgba(0,0,0,0.7);
+  }
+  .modal-handle { background: rgba(255,255,255,0.3); }
+  .sl-card { background: rgba(255,255,255,0.06); }
+  .sl-day-dot { background: rgba(255,255,255,0.07); }
+
+  h1, .char-name { letter-spacing: -0.6px; }
+  .view { scrollbar-width: none; }
+  .view::-webkit-scrollbar { display: none; }
+  .view.active { animation: viewIn 0.45s cubic-bezier(0.16,1,0.3,1); }
+  @keyframes viewIn { from { opacity: 0; transform: translateY(14px) scale(0.99); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+  /* ============ RANK SYSTEM ============ */
+  .rank-emblem { display: block; }
+  .char-avatar-ring.rank-ring { width: 156px; height: 156px; background: none; box-shadow: none; animation: none; margin-bottom: 6px; }
+  .char-avatar-ring.rank-ring::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle, var(--rank-glow, rgba(155,93,229,0.45)) 0%, transparent 68%); animation: rankGlow 4s ease-in-out infinite; }
+  @keyframes rankGlow { 0%,100% { opacity: 0.7; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.06); } }
+  .rank-ring .rank-emblem { position: relative; width: 150px; height: 150px; filter: drop-shadow(0 10px 22px rgba(0,0,0,0.6)); animation: emblemFloat 6s ease-in-out infinite; }
+  @keyframes emblemFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  .rank-ring .char-lvl-chip { bottom: 2px; right: 50%; transform: translateX(50%); background: none; }
+  .char-rank-name { font-size: 15px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; margin-top: 8px; }
+  .char-rank-motto { font-size: 11.5px; color: var(--text-dim); font-weight: 600; margin-top: 3px; }
+  .rank-next { width: 100%; max-width: 320px; margin-top: 14px; font-size: 11px; color: var(--text-dim); font-weight: 700; }
+  .rank-next-top { display: flex; justify-content: space-between; margin-bottom: 7px; }
+  .rank-next-top b { color: var(--text); }
+  .rank-ladder { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .rank-ladder::-webkit-scrollbar { display: none; }
+  .rank-ladder-card { flex: 0 0 auto; width: 112px; border-radius: var(--radius-md); padding: 14px 10px 12px; text-align: center; scroll-snap-align: center; position: relative; }
+  .rank-ladder-card .rank-emblem { width: 64px; height: 64px; margin: 0 auto; }
+  .rank-ladder-card.locked .rank-emblem { filter: grayscale(1) brightness(0.55); opacity: 0.6; }
+  .rank-ladder-card.current { border-color: rgba(240,54,124,0.6); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 0 1px rgba(240,54,124,0.25), 0 10px 30px -10px rgba(240,54,124,0.55); }
+  .rl-name { font-size: 11.5px; font-weight: 800; margin-top: 8px; letter-spacing: 0.6px; text-transform: uppercase; }
+  .rl-req { font-size: 9.5px; color: var(--text-faint); font-weight: 700; margin-top: 3px; font-family: 'JetBrains Mono'; }
+  .rl-state { font-size: 9px; font-weight: 800; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .rank-ladder-card.current .rl-state { color: var(--accent-2); }
+  .rank-ladder-card.done .rl-state { color: var(--success); }
+  .rank-ladder-card.locked .rl-state { color: var(--text-faint); }
+  .home-rank-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .home-rank-row .rank-emblem { width: 30px; height: 30px; flex: 0 0 auto; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.5)); }
+  .home-rank-row .rank { margin: 0; }
+
+  /* Rank-up celebration */
+  #rankup-overlay { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); opacity: 0; pointer-events: none; transition: opacity 0.35s ease; padding: 24px; text-align: center; }
+  #rankup-overlay.open { opacity: 1; pointer-events: auto; }
+  #rankup-overlay .ru-eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 4px; color: var(--text-dim); }
+  #rankup-overlay .ru-emblem { width: 190px; height: 190px; margin: 18px 0 8px; transform: scale(0.4) rotate(-12deg); opacity: 0; transition: transform 0.9s cubic-bezier(.34,1.56,.64,1), opacity 0.5s ease; }
+  #rankup-overlay.open .ru-emblem { transform: scale(1) rotate(0); opacity: 1; }
+  #rankup-overlay .ru-name { font-size: 30px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; background: var(--accent-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #rankup-overlay .ru-motto { font-size: 13px; color: var(--text-dim); font-weight: 600; margin-top: 6px; }
+  #rankup-overlay .modal-save-btn { max-width: 260px; margin-top: 28px; }
 </style>
 </head>
 <body>
@@ -593,6 +730,8 @@
   <div class="boot-ring"></div>
 </div>
 
+<div id="ambient" aria-hidden="true"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div><div class="grain"></div></div>
+
 <div id="app">
 
   <div class="view active" id="view-home">
@@ -600,7 +739,7 @@
       <div class="header-content">
         <div class="user-info">
           <h1 id="greeting">Good morning, Victor</h1>
-          <div class="rank" id="home-rank">Rank: Recruit</div>
+          <div class="home-rank-row"><span id="home-rank-emblem"></span><div class="rank" id="home-rank">Rank: Recruit</div></div>
         </div>
         <div class="level-badge">
           <div class="num" id="home-level-num">1</div>
@@ -810,17 +949,27 @@
       <div class="skel skel-card"></div>
     </div>
     <div class="char-hero">
-      <div class="char-avatar-ring">
-        <div class="char-avatar-inner">🐺</div>
+      <div class="char-avatar-ring rank-ring" id="char-rank-ring">
+        <div id="char-emblem-wrap"></div>
         <div class="char-lvl-chip"><div class="char-lvl-chip-inner" id="char-lvl-chip-inner">LVL 1</div></div>
       </div>
-      <div class="char-name">Victor</div>
+      <div class="char-rank-name" id="char-rank-name">Recruit III</div>
+      <div class="char-rank-motto" id="char-rank-motto">Every grind starts somewhere.</div>
+      <div class="char-name" style="margin-top:12px;">Victor</div>
       <div class="char-title" id="char-title">"New Recruit"</div>
       <div class="char-xp-wrap">
         <div class="char-xp-top"><span id="char-level-lbl">Level 1</span><span class="cx-mono" id="char-xp-frac">0 / 1,200 XP</span></div>
         <div class="char-xp-bar-bg"><div class="char-xp-bar-fill" id="char-xp-fill"></div></div>
       </div>
+      <div class="rank-next">
+        <div class="rank-next-top"><span id="rank-next-lbl">Next rank: <b>Recruit II</b></span><span class="cx-mono" id="rank-next-xp">1,200 XP to go</span></div>
+        <div class="char-xp-bar-bg"><div class="char-xp-bar-fill" id="rank-next-fill"></div></div>
+      </div>
     </div>
+
+    <div class="prog-section-head"><h3 style="margin:0;">Rank Ladder</h3></div>
+    <div class="rank-ladder" id="rank-ladder"></div>
+    <div style="height:18px;"></div>
 
     <div class="prog-section-head"><h3 style="margin:0;">Current Boss</h3></div>
     <div class="boss-card">
@@ -1100,6 +1249,13 @@
   </nav>
   
   <div class="floating-xp" id="xp-flyout">+50 XP</div>
+  <div id="rankup-overlay" role="dialog" aria-label="Rank up">
+    <div class="ru-eyebrow">RANK UP</div>
+    <div id="ru-emblem-wrap"></div>
+    <div class="ru-name" id="ru-name">Grinder III</div>
+    <div class="ru-motto" id="ru-motto"></div>
+    <button class="modal-save-btn" id="ru-close-btn" onclick="document.getElementById('rankup-overlay').classList.remove('open')">Let's go</button>
+  </div>
 </div>
 
 <div class="modal-backdrop" id="task-modal-backdrop">
@@ -1856,22 +2012,114 @@
     const level = Math.floor(totalXP / XP_PER_LEVEL) + 1;
     return { level, intoLevel: totalXP % XP_PER_LEVEL, xpForNext: XP_PER_LEVEL };
   }
-  function getRankName(level) {
-    if (level < 3) return "Recruit";
-    if (level < 6) return "Initiate";
-    if (level < 10) return "Architect";
-    if (level < 15) return "Operative";
-    if (level < 20) return "Elite";
-    if (level < 30) return "Master";
-    return "Legend";
+  /* =========================================================================
+     RANK SYSTEM
+     7 tiers. Each tier below Legend has 3 divisions (III → II → I), and every
+     tier's divisions take longer to clear than the last, so early ranks come
+     fast and the top ranks mean something. Rank is driven by Level (total XP).
+  ========================================================================= */
+  const RANK_TIERS = [
+    { name: "Recruit",   levelsPerDiv: 1, c1: "#D4D4D8", c2: "#52525B", glow: "rgba(161,161,170,0.45)", motto: "Every grind starts somewhere.", ornament: 1 },
+    { name: "Grinder",   levelsPerDiv: 2, c1: "#F2B184", c2: "#8E4E26", glow: "rgba(232,164,114,0.5)",  motto: "Putting in the reps nobody sees.", ornament: 2 },
+    { name: "Contender", levelsPerDiv: 3, c1: "#F4F4F5", c2: "#7C7C88", glow: "rgba(228,228,231,0.45)", motto: "Now you're in the conversation.", ornament: 3 },
+    { name: "Vanguard",  levelsPerDiv: 4, c1: "#FFDC8A", c2: "#B07A1C", glow: "rgba(255,210,122,0.5)",  motto: "Leading from the front.", ornament: 4 },
+    { name: "Elite",     levelsPerDiv: 5, c1: "#CFA8FF", c2: "#5B25A8", glow: "rgba(155,93,229,0.6)",   motto: "Discipline is your default.", ornament: 5 },
+    { name: "Titan",     levelsPerDiv: 6, c1: "#FF8DBB", c2: "#A3164E", glow: "rgba(240,54,124,0.6)",   motto: "Built different. Proven daily.", ornament: 6 },
+    { name: "Legend",    levelsPerDiv: 0, c1: "#FFB37A", c2: "#9B5DE5", glow: "rgba(255,122,69,0.6)",   motto: "The standard others chase.", ornament: 7, gradient: true }
+  ];
+  const DIV_NUMERALS = ["III", "II", "I"];
+
+  // Flattened ladder: [{ tier, tierIdx, div (0..2 or null), minLevel, index }]
+  const RANK_LADDER = (() => {
+    const out = []; let lvl = 1;
+    RANK_TIERS.forEach((t, ti) => {
+      if (!t.levelsPerDiv) { out.push({ tier: t, tierIdx: ti, div: null, minLevel: lvl }); return; }
+      for (let d = 0; d < 3; d++) { out.push({ tier: t, tierIdx: ti, div: d, minLevel: lvl }); lvl += t.levelsPerDiv; }
+    });
+    out.forEach((r, i) => r.index = i);
+    return out;
+  })();
+
+  function getRankInfo(totalXP) {
+    const { level } = getLevelInfo(totalXP);
+    let idx = 0;
+    RANK_LADDER.forEach((r, i) => { if (level >= r.minLevel) idx = i; });
+    const rank = RANK_LADDER[idx];
+    const next = RANK_LADDER[idx + 1] || null;
+    const startXP = (rank.minLevel - 1) * XP_PER_LEVEL;
+    const endXP = next ? (next.minLevel - 1) * XP_PER_LEVEL : null;
+    const pct = next ? Math.min(1, (totalXP - startXP) / (endXP - startXP)) : 1;
+    return { ...rank, level, next, pct, xpToNext: next ? endXP - totalXP : 0,
+             label: rank.div == null ? rank.tier.name : `${rank.tier.name} ${DIV_NUMERALS[rank.div]}` };
   }
+  function rankLabel(r) { return r.div == null ? r.tier.name : `${r.tier.name} ${DIV_NUMERALS[r.div]}`; }
+  function getRankName(level) { return rankLabel(getRankInfo((level - 1) * XP_PER_LEVEL)); }
+
+  // Custom SVG badge. Shape grows with the tier: chevrons → star → wings → crown.
+  let emblemSeq = 0;
+  function rankEmblemSVG(tierIdx, div, cls) {
+    const t = RANK_TIERS[tierIdx];
+    const u = `re${++emblemSeq}`;
+    const o = t.ornament;
+    const metal = t.gradient
+      ? `<linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C59BFF"/><stop offset="0.5" stop-color="#F0367C"/><stop offset="1" stop-color="#FF9A5A"/></linearGradient>`
+      : `<linearGradient id="${u}m" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="${t.c1}"/><stop offset="1" stop-color="${t.c2}"/></linearGradient>`;
+    const shield = "M60 22 L98 38 V66 C98 90 82 106 60 114 C38 106 22 90 22 66 V38 Z";
+    const inner  = "M60 31 L90 44 V66 C90 85 77 98 60 105 C43 98 30 85 30 66 V44 Z";
+    const wing = "M25 46 C13 43 5 49 2 58 C8 56 13 56 18 58 C9 62 5 70 5 79 C11 73 16 71 21 72 C14 78 12 86 14 93 C19 86 24 83 29 83 Z";
+    const star = (cx, cy, R, r) => { let pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const rad = i % 2 ? r : R; pts.push(`${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`); } return pts.join(' '); };
+    const chev = y => `<path d="M45 ${y + 8} L60 ${y} L75 ${y + 8}" fill="none" stroke="url(#${u}m)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    let center = '';
+    if (o === 1) center = chev(63);
+    else if (o === 2) center = chev(56) + chev(70);
+    else if (o === 3) center = chev(50) + chev(63) + chev(76);
+    else center = `<polygon points="${star(60, 68, o >= 7 ? 20 : 17, o >= 7 ? 8.5 : 7.2)}" fill="url(#${u}m)" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>`;
+    const wings = o >= 5 ? `<g fill="url(#${u}m)" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"><path d="${wing}"/><path d="${wing}" transform="translate(120,0) scale(-1,1)"/></g>` : '';
+    const crown = o >= 6 ? `<path d="M40 31 L43 12 L52 22 L60 5 L68 22 L77 12 L80 31 Z" fill="url(#${u}m)" stroke="rgba(255,255,255,0.5)" stroke-width="1" stroke-linejoin="round"/>${o >= 7 ? '<circle cx="60" cy="9" r="2.6" fill="#fff"/>' : ''}` : '';
+    const rays = o >= 7 ? `<g opacity="0.55" stroke="url(#${u}m)" stroke-width="2" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${(60 + 50 * Math.cos(a)).toFixed(1)}" y1="${(68 + 50 * Math.sin(a)).toFixed(1)}" x2="${(60 + 58 * Math.cos(a)).toFixed(1)}" y2="${(68 + 58 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>` : '';
+    const pips = div == null ? '' : `<g>${[0, 1, 2].map(i => `<rect x="${47 + i * 10}" y="117" width="7" height="3" rx="1.5" fill="${i <= div ? '#fff' : 'rgba(255,255,255,0.22)'}"/>`).join('')}</g>`;
+    return `<svg class="rank-emblem ${cls || ''}" viewBox="0 0 120 122" role="img" aria-label="${escapeHtml(t.name)}${div == null ? '' : ' ' + DIV_NUMERALS[div]} rank">
+      <defs>${metal}
+        <linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,0.28)"/><stop offset="0.45" stop-color="rgba(255,255,255,0.05)"/><stop offset="1" stop-color="rgba(0,0,0,0.25)"/></linearGradient>
+        <radialGradient id="${u}d" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="rgba(40,30,56,0.55)"/><stop offset="1" stop-color="rgba(6,4,10,0.85)"/></radialGradient>
+      </defs>
+      ${rays}${wings}
+      <path d="${shield}" fill="url(#${u}m)"/>
+      <path d="${inner}" fill="url(#${u}d)" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+      ${center}
+      <path d="${shield}" fill="url(#${u}g)"/>
+      <path d="M60 25 L95 40 V48 C80 41 40 41 25 48 V40 Z" fill="rgba(255,255,255,0.18)"/>
+      ${crown}${pips}
+    </svg>`;
+  }
+
+  // Shows a full-screen celebration when the player climbs into a new rank.
+  function checkRankUp() {
+    const r = getRankInfo(STATE.totalXP);
+    if (STATE.rankIndex == null) { STATE.rankIndex = r.index; saveState(); return; }
+    if (r.index > STATE.rankIndex) {
+      STATE.rankIndex = r.index; saveState();
+      const ov = document.getElementById('rankup-overlay');
+      if (!ov) return;
+      document.getElementById('ru-emblem-wrap').innerHTML = rankEmblemSVG(r.tierIdx, r.div, 'ru-emblem');
+      document.getElementById('ru-name').innerText = r.label;
+      document.getElementById('ru-motto').innerText = r.tier.motto;
+      haptic(60);
+      requestAnimationFrame(() => ov.classList.add('open'));
+    } else if (r.index < STATE.rankIndex) {
+      STATE.rankIndex = r.index; saveState(); // undoing a quest can drop you back a division, silently
+    }
+  }
+
+  // Flavor title under the name — deliberately different words from the rank tiers.
   function getCharacterTitle(level) {
-    if (level < 3) return '"New Recruit"';
+    if (level < 3) return '"Fresh Start"';
     if (level < 6) return '"The Committed"';
     if (level < 10) return '"The Disciplined"';
     if (level < 15) return '"The Builder"';
     if (level < 20) return '"The Relentless"';
-    return '"The Legend"';
+    if (level < 40) return '"The Unbreakable"';
+    return '"The Immortal"';
   }
   function bossDifficulty(streak) { return streak < 10 ? "Building" : streak < 20 ? "Hard" : "Elite"; }
 
@@ -2832,7 +3080,10 @@
     document.getElementById('home-xp-fill').style.width = `${(intoLevel / xpForNext) * 100}%`;
     document.getElementById('home-xp-current').innerText = `XP: ${intoLevel.toLocaleString()}`;
     document.getElementById('home-xp-next').innerText = `Next: ${xpForNext.toLocaleString()}`;
-    document.getElementById('home-rank').innerText = `Rank: ${getRankName(level)}`;
+    const rk = getRankInfo(STATE.totalXP);
+    document.getElementById('home-rank').innerText = rk.label;
+    document.getElementById('home-rank-emblem').innerHTML = rankEmblemSVG(rk.tierIdx, rk.div);
+    checkRankUp();
 
     const today = STATE.days[todayKey()] || { xp: 0, completedIds: [], sleep: null };
     document.getElementById('stat-xp').innerText = today.xp;
@@ -3361,6 +3612,41 @@
     document.getElementById('char-xp-fill').style.width = `${(intoLevel / xpForNext) * 100}%`;
     document.getElementById('char-level-lbl').innerText = `Level ${level}`;
     document.getElementById('char-title').innerText = getCharacterTitle(level);
+
+    const rk = getRankInfo(STATE.totalXP);
+    document.getElementById('char-emblem-wrap').innerHTML = rankEmblemSVG(rk.tierIdx, rk.div);
+    document.getElementById('char-rank-ring').style.setProperty('--rank-glow', rk.tier.glow);
+    const nameEl = document.getElementById('char-rank-name');
+    nameEl.innerText = rk.label;
+    nameEl.style.color = rk.tier.gradient ? '' : rk.tier.c1;
+    if (rk.tier.gradient) { nameEl.style.background = 'var(--accent-gradient)'; nameEl.style.webkitBackgroundClip = 'text'; nameEl.style.backgroundClip = 'text'; nameEl.style.color = 'transparent'; }
+    document.getElementById('char-rank-motto').innerText = rk.tier.motto;
+    if (rk.next) {
+      document.getElementById('rank-next-lbl').innerHTML = `Next rank: <b>${rankLabel(rk.next)}</b>`;
+      document.getElementById('rank-next-xp').innerText = `${rk.xpToNext.toLocaleString()} XP to go`;
+    } else {
+      document.getElementById('rank-next-lbl').innerHTML = `<b>Max rank reached</b>`;
+      document.getElementById('rank-next-xp').innerText = '';
+    }
+    document.getElementById('rank-next-fill').style.width = `${rk.pct * 100}%`;
+
+    // Ladder: one card per tier, showing where you stand.
+    const ladder = document.getElementById('rank-ladder');
+    ladder.innerHTML = RANK_TIERS.map((t, ti) => {
+      const first = RANK_LADDER.find(r => r.tierIdx === ti);
+      const state = ti < rk.tierIdx ? 'done' : ti === rk.tierIdx ? 'current' : 'locked';
+      const stateLbl = state === 'done' ? '✓ Cleared' : state === 'current' ? (rk.div == null ? 'Current' : `Current · ${DIV_NUMERALS[rk.div]}`) : 'Locked';
+      return `<div class="rank-ladder-card ${state}">
+        ${rankEmblemSVG(ti, state === 'current' ? rk.div : null)}
+        <div class="rl-name" style="color:${t.gradient ? 'var(--accent-2)' : t.c1}">${t.name}</div>
+        <div class="rl-req">LVL ${first.minLevel}+</div>
+        <div class="rl-state">${stateLbl}</div>
+      </div>`;
+    }).join('');
+    requestAnimationFrame(() => {
+      const cur = ladder.querySelector('.current');
+      if (cur) ladder.scrollLeft = cur.offsetLeft - (ladder.clientWidth - cur.clientWidth) / 2;
+    });
   }
 
   function buildBossReal() {
