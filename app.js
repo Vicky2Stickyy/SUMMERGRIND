@@ -2420,23 +2420,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     requestAnimationFrame(() => document.querySelectorAll('.tree-bar-fill').forEach(b => { b.style.width = `${b.dataset.w}%`; }));
   }
 
-  function buildEquipmentOnce() {
-    const equipment = [
-      { icon: "🏀", name: "Basketball", meta: "Training gear" },
-      { icon: "⌚", name: "Watch", meta: "Training gear" },
-      { icon: "💻", name: "Laptop", meta: "Work On App" },
-      { icon: "🎸", name: "Instrument", meta: "Practice Instrument" },
-      { icon: "🎧", name: "Headphones", meta: "Training gear" },
-      { icon: "📖", name: "Bible", meta: "Devos" }
-    ];
-    const grid = document.getElementById('equip-grid');
-    equipment.forEach(e => {
-      const card = document.createElement('div');
-      card.className = 'equip-card';
-      card.innerHTML = `<div class="equip-icon">${e.icon}</div><div class="equip-name">${e.name}</div><div class="equip-meta">${e.meta}</div>`;
-      grid.appendChild(card);
-    });
-  }
+
 
   function buildAchievementsReal() {
     const scroll = document.getElementById('achv-scroll');
@@ -2638,6 +2622,80 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       prerenderPending = false;
     }, { timeout: 2000 });
     setTimeout(step, 600); // let the current interaction finish first
+  }
+
+  /* ============ SWIPE BETWEEN TABS ============
+     Horizontal swipes on a page move to the neighbouring tab. The page follows the
+     finger a little for feedback (via the `translate` property, which doesn't fight
+     the CSS slide-in animation on `transform`). Ignored when a sheet/overlay is open,
+     inside anything that scrolls sideways, in form fields, and within the screen-edge
+     strips Android uses for its Back gesture. */
+  function wireSwipeNav() {
+    const EDGE = 24, LOCK = 10, DIST = 70, FLICK_DIST = 35, FLICK_V = 0.45;
+    let sx = 0, sy = 0, st = 0, dx = 0, axis = null, view = null;
+
+    const blocked = (target) => {
+      if (document.querySelector('.modal-backdrop.open, #onboarding.open, #rankup-overlay.open')) return true;
+      for (let el = target; el && el !== document.body; el = el.parentElement) {
+        if (el.matches('input, textarea, select, [data-noswipe]')) return true;
+        if (el.classList.contains('view')) break;
+        if (el.scrollWidth > el.clientWidth + 2) {
+          const ox = getComputedStyle(el).overflowX;
+          if (ox === 'auto' || ox === 'scroll') return true;   // a sideways-scrolling row
+        }
+      }
+      return false;
+    };
+    const reset = (animate) => {
+      if (!view) return;
+      const v = view;
+      v.style.transition = animate ? 'translate 0.28s cubic-bezier(.22,1,.36,1), opacity 0.28s ease' : '';
+      v.style.translate = ''; v.style.opacity = '';
+      if (animate) setTimeout(() => { v.style.transition = ''; }, 300);
+      view = null; axis = null;
+    };
+
+    document.querySelectorAll('.view').forEach(v => {
+      v.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || !v.classList.contains('active')) return;
+        const t = e.touches[0];
+        if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE || blocked(e.target)) { view = null; return; }
+        sx = t.clientX; sy = t.clientY; st = performance.now(); dx = 0; axis = null; view = v;
+      }, { passive: true });
+
+      v.addEventListener('touchmove', (e) => {
+        if (!view || axis === 'y') return;
+        const t = e.touches[0];
+        dx = t.clientX - sx; const dy = t.clientY - sy;
+        if (!axis) {
+          if (Math.abs(dx) < LOCK && Math.abs(dy) < LOCK) return;
+          axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y';
+          if (axis === 'y') { view = null; return; }
+          markBusy(600);
+        }
+        const i = NAV_ORDER.indexOf(currentView);
+        const atEnd = (dx > 0 && i === 0) || (dx < 0 && i === NAV_ORDER.length - 1);
+        const shift = dx * (atEnd ? 0.12 : 0.32);                       // rubber-band at the first/last tab
+        view.style.translate = `${shift}px 0`;
+        view.style.opacity = String(1 - Math.min(Math.abs(shift) / 400, 0.25));
+      }, { passive: true });
+
+      const end = () => {
+        if (!view || axis !== 'x') { view = null; axis = null; return; }
+        const v = view;
+        const dt = Math.max(1, performance.now() - st);
+        const go = Math.abs(dx) > DIST || (Math.abs(dx) > FLICK_DIST && Math.abs(dx) / dt > FLICK_V);
+        const i = NAV_ORDER.indexOf(currentView);
+        const target = NAV_ORDER[i + (dx < 0 ? 1 : -1)];
+        if (go && target) {
+          v.style.transition = ''; v.style.translate = ''; v.style.opacity = '';
+          view = null; axis = null;
+          goToView(target);
+        } else reset(true);
+      };
+      v.addEventListener('touchend', end, { passive: true });
+      v.addEventListener('touchcancel', () => reset(true), { passive: true });
+    });
   }
 
   function goToView(name) {
@@ -3057,9 +3115,9 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   updateHomeStats();
   wireHomeCategoryRow();
   wireXpChartOnce();
-  buildEquipmentOnce();
   wireSettings();
   wireNav();
+  wireSwipeNav();
   wireSleepModal();
   wireWheelModal();
   wireCalendarModal();
