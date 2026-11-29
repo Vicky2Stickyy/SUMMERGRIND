@@ -1,6 +1,6 @@
 // RELEASES: bump this name on every publish. Changing sw.js is what makes phones download
 // the new version and show the "Update" banner.
-const CACHE = "arc365-v22";
+const CACHE = "arc365-v23";
 const ASSETS = [
   "./",
   "./index.html",
