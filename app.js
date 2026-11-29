@@ -311,6 +311,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); }
     catch (e) { /* storage unavailable — app still works in-memory for this session */ }
+    if (typeof STATE_REV === 'number') { STATE_REV++; if (typeof schedulePrerender === 'function' && typeof currentView === 'string') schedulePrerender(); }
     if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
   }
 
@@ -2497,28 +2498,60 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
 
 
   /* ============ NAV ============ */
+  // Heavy tabs (Data, Char) are rebuilt only when progress actually changed since
+  // they were last drawn, and always *before* they're shown, so the slide-in
+  // animation never has to compete with a full re-render.
+  var STATE_REV = 0; // var: saveState() may run before this line during boot
+  var renderedRev = { progress: -1, character: -1 };
+  const NAV_ORDER = ['home', 'quests', 'character', 'progress', 'settings'];
+  var currentView = 'home';
+  let busyTimer = null;
+  function markBusy(ms) {
+    document.body.classList.add('busy');
+    clearTimeout(busyTimer);
+    busyTimer = setTimeout(() => document.body.classList.remove('busy'), ms);
+  }
+
+  // Pre-build the heavy tabs during idle time so opening them is instant.
+  var prerenderPending = false;
+  function schedulePrerender() {
+    if (prerenderPending) return;
+    prerenderPending = true;
+    const idle = window.requestIdleCallback || (cb => setTimeout(() => cb({ timeRemaining: () => 8 }), 300));
+    const step = () => idle(() => {
+      if (currentView !== 'character' && renderedRev.character !== STATE_REV) { renderCharacter(); renderedRev.character = STATE_REV; return step(); }
+      if (currentView !== 'progress' && renderedRev.progress !== STATE_REV) { renderProgress(); renderedRev.progress = STATE_REV; return step(); }
+      prerenderPending = false;
+    }, { timeout: 2000 });
+    setTimeout(step, 600); // let the current interaction finish first
+  }
+
   function wireNav() {
     document.querySelectorAll('.nav-item').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        haptic(6);
-        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
         const targetBtn = e.currentTarget;
-        targetBtn.classList.add('active');
         const targetView = targetBtn.getAttribute('data-target');
-        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-        document.getElementById(`view-${targetView}`).classList.add('active');
-
-        if (targetView === 'progress' || targetView === 'character') {
-          const skeleton = document.getElementById(`${targetView}-skeleton`);
-          skeleton.classList.add('show');
-          setTimeout(() => {
-            if (targetView === 'progress') renderProgress();
-            if (targetView === 'character') renderCharacter();
-            skeleton.classList.remove('show');
-          }, 260);
+        if (targetView === currentView) {               // tap active tab again → scroll to top
+          document.getElementById(`view-${targetView}`).scrollTo({ top: 0, behavior: 'smooth' });
+          return;
         }
+        haptic(6);
+        markBusy(450);
+        if (targetView === 'progress' && renderedRev.progress !== STATE_REV) { renderProgress(); renderedRev.progress = STATE_REV; }
+        if (targetView === 'character' && renderedRev.character !== STATE_REV) { renderCharacter(); renderedRev.character = STATE_REV; }
+
+        const dir = NAV_ORDER.indexOf(targetView) > NAV_ORDER.indexOf(currentView) ? 'from-right' : 'from-left';
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b === targetBtn));
+        const prev = document.getElementById(`view-${currentView}`);
+        const next = document.getElementById(`view-${targetView}`);
+        prev.classList.remove('active', 'from-right', 'from-left');
+        next.classList.remove('from-right', 'from-left');
+        next.classList.add('active', dir);
+        currentView = targetView;
       });
     });
+    // Pause the drifting background while scrolling, so the dock's blur stays cheap.
+    document.querySelectorAll('.view').forEach(v => v.addEventListener('scroll', () => markBusy(220), { passive: true }));
   }
 
   /* =========================================================================
@@ -2724,6 +2757,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   wireOptionModal();
   wireConfirmModal();
   initCloud();
+  schedulePrerender();
 
   // Boot screen: brief, deliberate splash rather than an abrupt blank-to-content flash.
   setTimeout(() => { document.getElementById('boot-screen').classList.add('hide'); }, 550);
