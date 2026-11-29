@@ -3,7 +3,7 @@
 // so refuse to run inside someone else's frame.
 if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.style.display = 'none'; } throw new Error('framed'); }
   /* =========================================================================
-     LIFE OS — REAL DATA ENGINE
+     ARC 365 — REAL DATA ENGINE
      Brand-new accounts start completely at zero. Every number on every tab
      is derived from localStorage, not randomized or hardcoded. The single
      source of truth is STATE.days — a per-date log of what was completed.
@@ -146,6 +146,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   ];
 
   // ---------- State persistence ----------
+  // Internal key kept from the app's earlier name — changing it would wipe existing users' saved progress.
   const STORAGE_KEY = "lifeos.state.v1";
 
   function defaultState() {
@@ -311,6 +312,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); }
     catch (e) { /* storage unavailable — app still works in-memory for this session */ }
+    if (typeof STATE_REV === 'number') { STATE_REV++; if (typeof schedulePrerender === 'function' && typeof currentView === 'string') schedulePrerender(); }
     if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
   }
 
@@ -2407,7 +2409,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       });
     });
 
-    document.getElementById('export-btn').addEventListener('click', () => exportBackup(`LifeOS_Backup_${todayKey()}.json`));
+    document.getElementById('export-btn').addEventListener('click', () => exportBackup(`Arc365_Backup_${todayKey()}.json`));
 
     document.getElementById('reset-btn').addEventListener('click', () => {
       showConfirm({
@@ -2497,28 +2499,60 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
 
 
   /* ============ NAV ============ */
+  // Heavy tabs (Data, Char) are rebuilt only when progress actually changed since
+  // they were last drawn, and always *before* they're shown, so the slide-in
+  // animation never has to compete with a full re-render.
+  var STATE_REV = 0; // var: saveState() may run before this line during boot
+  var renderedRev = { progress: -1, character: -1 };
+  const NAV_ORDER = ['home', 'quests', 'character', 'progress', 'settings'];
+  var currentView = 'home';
+  let busyTimer = null;
+  function markBusy(ms) {
+    document.body.classList.add('busy');
+    clearTimeout(busyTimer);
+    busyTimer = setTimeout(() => document.body.classList.remove('busy'), ms);
+  }
+
+  // Pre-build the heavy tabs during idle time so opening them is instant.
+  var prerenderPending = false;
+  function schedulePrerender() {
+    if (prerenderPending) return;
+    prerenderPending = true;
+    const idle = window.requestIdleCallback || (cb => setTimeout(() => cb({ timeRemaining: () => 8 }), 300));
+    const step = () => idle(() => {
+      if (currentView !== 'character' && renderedRev.character !== STATE_REV) { renderCharacter(); renderedRev.character = STATE_REV; return step(); }
+      if (currentView !== 'progress' && renderedRev.progress !== STATE_REV) { renderProgress(); renderedRev.progress = STATE_REV; return step(); }
+      prerenderPending = false;
+    }, { timeout: 2000 });
+    setTimeout(step, 600); // let the current interaction finish first
+  }
+
   function wireNav() {
     document.querySelectorAll('.nav-item').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        haptic(6);
-        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
         const targetBtn = e.currentTarget;
-        targetBtn.classList.add('active');
         const targetView = targetBtn.getAttribute('data-target');
-        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-        document.getElementById(`view-${targetView}`).classList.add('active');
-
-        if (targetView === 'progress' || targetView === 'character') {
-          const skeleton = document.getElementById(`${targetView}-skeleton`);
-          skeleton.classList.add('show');
-          setTimeout(() => {
-            if (targetView === 'progress') renderProgress();
-            if (targetView === 'character') renderCharacter();
-            skeleton.classList.remove('show');
-          }, 260);
+        if (targetView === currentView) {               // tap active tab again → scroll to top
+          document.getElementById(`view-${targetView}`).scrollTo({ top: 0, behavior: 'smooth' });
+          return;
         }
+        haptic(6);
+        markBusy(450);
+        if (targetView === 'progress' && renderedRev.progress !== STATE_REV) { renderProgress(); renderedRev.progress = STATE_REV; }
+        if (targetView === 'character' && renderedRev.character !== STATE_REV) { renderCharacter(); renderedRev.character = STATE_REV; }
+
+        const dir = NAV_ORDER.indexOf(targetView) > NAV_ORDER.indexOf(currentView) ? 'from-right' : 'from-left';
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b === targetBtn));
+        const prev = document.getElementById(`view-${currentView}`);
+        const next = document.getElementById(`view-${targetView}`);
+        prev.classList.remove('active', 'from-right', 'from-left');
+        next.classList.remove('from-right', 'from-left');
+        next.classList.add('active', dir);
+        currentView = targetView;
       });
     });
+    // Pause the drifting background while scrolling, so the dock's blur stays cheap.
+    document.querySelectorAll('.view').forEach(v => v.addEventListener('scroll', () => markBusy(220), { passive: true }));
   }
 
   /* =========================================================================
@@ -2537,7 +2571,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   const CLOUD = { client: null, user: null, pushTimer: null, pushing: false, dirty: false, ready: false };
 
   function cloudConfigured() {
-    const c = window.SUMMERGRIND_CONFIG || {};
+    const c = window.ARC365_CONFIG || {};
     return !!(c.supabaseUrl && c.supabaseAnonKey && window.supabase && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.supabaseUrl));
   }
   function readSyncMarker() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } }
@@ -2623,7 +2657,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       icon: '☁️', title: 'Which progress should we keep?',
       message: `Cloud copy: Level ${cloudLvl}, saved ${new Date(row.updated_at).toLocaleString()}.\nThis device: Level ${localLvl}.\n\nThe one you don't pick will be replaced. A backup file of this device is saved first.`,
       confirmLabel: 'Use cloud copy', cancelLabel: 'Keep this device',
-      onConfirm: () => { exportBackup(`LifeOS_Device_Backup_${todayKey()}.json`); applyCloudState(row); },
+      onConfirm: () => { exportBackup(`Arc365_Device_Backup_${todayKey()}.json`); applyCloudState(row); },
       onCancel: () => { pushToCloud(); }
     });
   }
@@ -2631,7 +2665,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   async function initCloud() {
     renderAccount();
     if (!cloudConfigured()) return;
-    const cfg = window.SUMMERGRIND_CONFIG;
+    const cfg = window.ARC365_CONFIG;
     CLOUD.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
@@ -2681,7 +2715,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       .replace(/([?&](code|access_token|refresh_token)=)[^&\s]+/g, '$1[redacted]');
   }
   function logClientError(where, err) {
-    try { console.warn(`[SummerGrind:${where}]`, redact(err && (err.message || err))); } catch (e) {}
+    try { console.warn(`[Arc365:${where}]`, redact(err && (err.message || err))); } catch (e) {}
   }
   window.addEventListener('error', (e) => logClientError('uncaught', e.error || e.message));
   window.addEventListener('unhandledrejection', (e) => logClientError('promise', e.reason));
@@ -2724,6 +2758,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   wireOptionModal();
   wireConfirmModal();
   initCloud();
+  schedulePrerender();
 
   // Boot screen: brief, deliberate splash rather than an abrupt blank-to-content flash.
   setTimeout(() => { document.getElementById('boot-screen').classList.add('hide'); }, 550);
