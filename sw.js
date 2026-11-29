@@ -1,6 +1,6 @@
 // RELEASES: bump this name on every publish. Changing sw.js is what makes phones download
 // the new version and show the "Update" banner.
-const CACHE = "arc365-v19";
+const CACHE = "arc365-v20";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,7 +12,8 @@ const ASSETS = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-192.png",
   "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png"
+  "./icons/apple-touch-icon.png",
+  "./icons/favicon-32.png"
 ];
 // Only the app's own files and Google Fonts are ever cached. API traffic
 // (Supabase auth + data) always goes straight to the network so tokens and
