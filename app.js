@@ -2722,6 +2722,77 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   window.addEventListener('error', (e) => logClientError('uncaught', e.error || e.message));
   window.addEventListener('unhandledrejection', (e) => logClientError('promise', e.reason));
 
+  /* =========================================================================
+     OFFLINE + UPDATES + INSTALL
+     The service worker keeps a full copy of the app so it opens with no signal.
+     When a new version is published, it downloads quietly and the user gets an
+     "Update" banner instead of needing to close/reopen the app.
+  ========================================================================= */
+  function initOfflineSupport() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) return; reloading = true; location.reload();
+    });
+    const offerUpdate = (worker) => {
+      const toast = document.getElementById('update-toast');
+      toast.classList.add('show');
+      document.getElementById('update-reload-btn').onclick = async () => {
+        haptic(10);
+        if (CLOUD && CLOUD.dirty) { try { await pushToCloud(); } catch (e) {} }
+        worker.postMessage('SKIP_WAITING');
+      };
+    };
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (!w) return;
+        w.addEventListener('statechange', () => {
+          // Only an *update* if a previous version is already running this page.
+          if (w.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(w);
+        });
+      });
+      // Check for a new version when the app comes back to the foreground, at most every 30 min.
+      let lastCheck = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - lastCheck > 30 * 60 * 1000) { lastCheck = Date.now(); reg.update().catch(() => {}); }
+      });
+    }).catch((err) => logClientError('sw-register', err));
+
+    // Offline indicator on the account card's sync line.
+    const reflectNetwork = () => { if (!navigator.onLine && CLOUD && CLOUD.user) setSyncStatus('Offline — changes will sync when you reconnect', 'pending'); };
+    window.addEventListener('offline', reflectNetwork);
+    window.addEventListener('online', () => { if (CLOUD && CLOUD.user) { if (CLOUD.dirty) pushToCloud(); else setSyncStatus('Synced'); } });
+  }
+
+  function initInstallPrompt() {
+    const card = document.getElementById('install-card');
+    const btn = document.getElementById('install-btn');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (isStandalone) return; // already installed
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', (e) => {   // Android Chrome / Edge / desktop Chrome
+      e.preventDefault(); deferred = e; card.style.display = 'block';
+    });
+    btn.addEventListener('click', async () => {
+      if (!deferred) return;
+      haptic(10);
+      deferred.prompt();
+      const choice = await deferred.userChoice.catch(() => null);
+      deferred = null;
+      if (choice && choice.outcome === 'accepted') card.style.display = 'none';
+    });
+    window.addEventListener('appinstalled', () => { card.style.display = 'none'; });
+    // iPhone/iPad Safari has no install prompt — show instructions instead.
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      card.style.display = 'block';
+      btn.style.display = 'none';
+      document.getElementById('install-sub').innerText = 'In Safari, tap the Share button, then "Add to Home Screen".';
+    }
+  }
+
   /* ============ EVENT DELEGATION (no inline onclick — lets the CSP block inline script) ============ */
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
@@ -2760,6 +2831,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   wireOptionModal();
   wireConfirmModal();
   initCloud();
+  initOfflineSupport();
+  initInstallPrompt();
   schedulePrerender();
 
   // Boot screen: brief, deliberate splash rather than an abrupt blank-to-content flash.

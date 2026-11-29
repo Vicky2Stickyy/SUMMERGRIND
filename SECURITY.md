@@ -110,7 +110,7 @@ The UI form fields also have `maxlength` and min/max limits.
 | Session tokens | browser `localStorage` (see section 9) | — |
 | On-device data | `localStorage`, plain text | Anyone holding the unlocked phone can read it. That's normal for PWAs. Sign-out keeps local data, by design |
 
-The **service worker** (`sw.js`) was written to cache *every* GET request. With sync on, that would have put Supabase API responses (your account data) into Cache Storage. **Fixed:** it now caches only the app's own files and Google Fonts, and never anything carrying an OAuth `?code=`. (Note: `index.html` has never actually registered `sw.js`, so this was a latent risk, not a live one. It also means offline mode isn't active today.)
+The **service worker** (`sw.js`) was written to cache *every* GET request. With sync on, that would have put Supabase API responses (your account data) into Cache Storage. **Fixed:** it now caches only the app's own files and Google Fonts, and never anything carrying an OAuth `?code=`. (At the time of the audit `sw.js` was never registered, so this was a latent risk. It's now registered, and offline mode is on with the safe caching rules.)
 
 ## 9. Session tokens and cookies ⚠️ (limited by hosting)
 
