@@ -2341,38 +2341,84 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     document.getElementById('boss-difficulty').innerText = `⚔️ Difficulty: ${bossDifficulty(STATE.currentStreak)}`;
   }
 
+  /* ============ RADAR CHARTS ============
+     One polygon corner per item, so the shape always matches however many
+     attributes / skill trees exist. Values are fractional levels (level - 1 +
+     progress), drawn on 5 rings scaled to the strongest item (min 5 levels). */
+  const RADAR_SEL = {};
+  function buildRadar(containerId, items, detailFor, emptyHint) {
+    const el = document.getElementById(containerId);
+    const n = items.length;
+    const C = 180, R = 104, LR = 146;
+    const maxV = Math.max(...items.map(it => it.value), 0);
+    const steps = 5, scaleMax = Math.max(steps, Math.ceil(maxV / steps) * steps);
+    const ang = i => (-90 + (360 / n) * i) * Math.PI / 180;
+    const pt = (i, r) => [C + r * Math.cos(ang(i)), C + r * Math.sin(ang(i))];
+    const ring = r => items.map((_, i) => pt(i, r).map(v => v.toFixed(1)).join(',')).join(' ');
+    const radiusFor = v => Math.max(R * 0.07, (v / scaleMax) * R);
+    if (RADAR_SEL[containerId] == null || RADAR_SEL[containerId] >= n) {
+      let best = 0; items.forEach((it, i) => { if (it.value > items[best].value) best = i; }); RADAR_SEL[containerId] = best;
+    }
+    const sel = RADAR_SEL[containerId];
+    const gid = `rg-${containerId}`;
+    const shape = items.map((it, i) => pt(i, radiusFor(it.value)).map(v => v.toFixed(1)).join(',')).join(' ');
+    let svg = `<svg class="radar-svg" viewBox="0 0 360 360" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gid}-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B5DE5" stop-opacity="0.55"/><stop offset="0.55" stop-color="#F0367C" stop-opacity="0.45"/><stop offset="1" stop-color="#FF7A45" stop-opacity="0.5"/></linearGradient>
+        <linearGradient id="${gid}-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C59BFF"/><stop offset="0.55" stop-color="#FF5FA2"/><stop offset="1" stop-color="#FFA36B"/></linearGradient>
+      </defs>`;
+    for (let k = 1; k <= steps; k++) svg += `<polygon class="radar-ring ${k === steps ? 'outer' : ''}" points="${ring(R * k / steps)}"/>`;
+    items.forEach((_, i) => { const [x, y] = pt(i, R); svg += `<line class="radar-spoke ${i === sel ? 'sel' : ''}" x1="${C}" y1="${C}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
+    svg += `<g class="radar-shape"><polygon class="radar-glow" points="${shape}" stroke="url(#${gid}-s)"/><polygon class="radar-area" points="${shape}" fill="url(#${gid}-f)" stroke="url(#${gid}-s)"/>`;
+    items.forEach((it, i) => {
+      const [x, y] = pt(i, radiusFor(it.value));
+      svg += `<circle class="radar-dot ${i === sel ? 'sel' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === sel ? 5.5 : 4}" fill="${it.color}"/>`;
+    });
+    svg += `</g></svg>`;
+    const labels = items.map((it, i) => {
+      const [x, y] = pt(i, LR);
+      return `<button class="radar-lbl ${i === sel ? 'sel' : ''}" type="button" data-radar="${containerId}" data-idx="${i}"
+        style="left:clamp(34px, ${(x / 3.6).toFixed(2)}%, calc(100% - 34px)); top:${(y / 3.6).toFixed(2)}%;"
+        aria-pressed="${i === sel}" aria-label="${escapeHtml(it.name)}, level ${it.level}">
+        <span class="rl-ico">${it.icon}</span><span class="rl-nm">${escapeHtml(it.name)}</span><span class="rl-lv">Lv ${it.level}</span></button>`;
+    }).join('');
+    const allZero = items.every(it => it.value === 0);
+    const list = items.map(it => `<div class="radar-row"><span style="width:20px;text-align:center;">${it.icon}</span><span style="width:104px;">${escapeHtml(it.name)}</span>
+      <div class="rr-bar"><div style="width:${Math.min(100, (it.value / scaleMax) * 100).toFixed(1)}%"></div></div><span class="rr-v">Lv ${it.level}</span></div>`).join('');
+    const asList = el.classList.contains('as-list');
+    el.innerHTML = `<div class="radar-wrap" role="img" aria-label="${escapeHtml(items.map(it => `${it.name} level ${it.level}`).join(', '))}">${svg}${labels}</div>
+      ${allZero ? `<div class="radar-empty">${escapeHtml(emptyHint)}</div>` : ''}
+      <div class="radar-detail">${detailFor(items[sel])}</div>
+      <div class="radar-list">${list}</div>`;
+    el.classList.toggle('as-list', asList);
+    el.querySelectorAll('.radar-lbl').forEach(btn => btn.addEventListener('click', () => {
+      haptic(6);
+      RADAR_SEL[containerId] = Number(btn.dataset.idx);
+      buildRadar(containerId, items, detailFor, emptyHint);
+      el.querySelector('.radar-shape').style.animation = 'none'; // don't regrow on selection
+    }));
+  }
+
+  function radarDetail(it, extraHTML) {
+    return `<div class="rd-top"><div class="rd-ico" style="background:${it.color}22; color:${it.color};">${it.icon}</div>
+      <div><div class="rd-name">${escapeHtml(it.name)}</div><div class="rd-sub">${escapeHtml(it.sub)}</div></div>
+      <div class="rd-lvl">${it.level}<small>Level</small></div></div>
+      <div class="rd-bar"><div style="width:${it.pct}%"></div></div>
+      <div class="rd-barlbl"><span>${escapeHtml(it.progressLabel)}</span><span>${escapeHtml(it.nextLabel)}</span></div>${extraHTML || ''}`;
+  }
+
   function buildAttributesReal() {
-    const list = document.getElementById('attr-list');
-    list.innerHTML = '';
-    ATTRIBUTE_DEFS.forEach((a, i) => {
+    const items = ATTRIBUTE_DEFS.map(a => {
       const xp = STATE.attributeXP[a.name] || 0;
       const { level, intoLevel, xpForNext } = attributeLevelInfo(xp);
-      const pct = Math.round((intoLevel / xpForNext) * 100);
-      const card = document.createElement('div');
-      card.className = 'attr-card';
-      card.innerHTML = `
-        <div class="attr-card-head" data-idx="${i}">
-          <div class="attr-card-icon" style="background:${a.color}22; color:${a.color};">${a.icon}</div>
-          <div class="attr-card-body">
-            <div class="attr-card-top"><span class="attr-card-name">${a.name}</span><span class="attr-card-lvl">LVL ${level}</span></div>
-            <div class="attr-card-bar-bg"><div class="attr-card-bar-fill" data-w="${pct}"></div></div>
-          </div>
-          <svg class="attr-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <div class="attr-card-expand">
-          <div class="attr-expand-inner">
-            <div class="attr-rank-row"><span class="attr-rank-lbl">Current Rank</span><span class="attr-rank-val">${attributeRank(level)}</span></div>
-            <div class="attr-rank-row" style="margin-top:6px;"><span class="attr-rank-lbl">Total XP</span><span class="attr-rank-val mono">${xp.toLocaleString()}</span></div>
-            <div class="attr-desc">${a.desc}</div>
-            <div class="attr-sub-block"><div class="attr-sub-lbl">How XP Is Earned</div><div class="attr-sub-val">${a.earnedBy}</div></div>
-            <div class="attr-sub-block"><div class="attr-sub-lbl">Suggested Quests</div><div class="attr-tag-row">${a.suggested.map(s => `<span class="attr-tag">${s}</span>`).join('')}</div></div>
-          </div>
-        </div>
-      `;
-      list.appendChild(card);
-      card.querySelector('.attr-card-head').addEventListener('click', () => card.classList.toggle('open'));
+      return { ...a, xp, level, value: (level - 1) + intoLevel / xpForNext, pct: Math.round((intoLevel / xpForNext) * 100),
+        sub: `${attributeRank(level)} · ${xp.toLocaleString()} XP total`, progressLabel: `${intoLevel} / ${xpForNext} XP`, nextLabel: `Lv ${level + 1}` };
     });
-    requestAnimationFrame(() => document.querySelectorAll('.attr-card-bar-fill').forEach(b => { b.style.width = `${b.dataset.w}%`; }));
+    buildRadar('attr-radar', items, it => radarDetail(it, `
+      <div class="rd-desc">${escapeHtml(it.desc)}</div>
+      <div class="attr-sub-block"><div class="attr-sub-lbl">How XP is earned</div><div class="attr-sub-val">${escapeHtml(it.earnedBy)}</div></div>
+      <div class="rd-tags">${it.suggested.map(t => `<span class="attr-tag">${escapeHtml(t)}</span>`).join('')}</div>`),
+      'Complete quests to grow your attributes — the shape fills out as you level up.');
   }
 
   function buildBuffsReal() {
@@ -2398,29 +2444,21 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     else { dScroll.innerHTML = ''; debuffs.forEach(d => { const c = document.createElement('div'); c.className = 'buff-card debuff'; c.innerHTML = `<div class="buff-icon">${d.icon}</div><div class="buff-title">${d.title}</div><div class="buff-sub">${d.sub}</div><div class="buff-rec">${d.rec}</div>`; dScroll.appendChild(c); }); }
   }
 
+  const TREE_HINTS = {
+    "Basketball": "Grows with every Basketball quest.", "Faith": "Grows with every Faith quest.", "Business": "Grows with every Business quest.",
+    "Coding": "Grows when you complete Work On App.", "Fitness": "Grows with every Fitness quest.",
+    "Music": "Grows when you complete Practice Instrument.", "Personal Growth": "Grows when you complete Journal."
+  };
   function buildSkillTreesReal() {
-    const scroll = document.getElementById('tree-scroll');
-    scroll.innerHTML = '';
-    SKILL_TREE_DEFS.forEach(t => {
+    const items = SKILL_TREE_DEFS.map(t => {
       const count = STATE.treeCompletions[t.name] || 0;
       const level = Math.floor(count / 5) + 1;
-      const pct = Math.round(((count % 5) / 5) * 100);
-      const card = document.createElement('div');
-      card.className = 'tree-card';
-      card.innerHTML = `
-        <div class="tree-top">
-          <div class="tree-icon" style="background:${t.color}22; color:${t.color};">${t.icon}</div>
-          <div><div class="tree-name">${t.name}</div><div class="tree-lvl">Level ${level} · ${count} completions</div></div>
-        </div>
-        <div class="tree-bar-bg"><div class="tree-bar-fill" data-w="${pct}"></div></div>
-        <div class="tree-next">${count === 0 ? 'Not started yet' : `${5 - (count % 5)} more to next level`}</div>
-      `;
-      scroll.appendChild(card);
+      return { ...t, level, value: count / 5, pct: Math.round(((count % 5) / 5) * 100),
+        sub: `${count} completion${count === 1 ? '' : 's'}`, progressLabel: `${count % 5} / 5 to next level`, nextLabel: `Lv ${level + 1}` };
     });
-    requestAnimationFrame(() => document.querySelectorAll('.tree-bar-fill').forEach(b => { b.style.width = `${b.dataset.w}%`; }));
+    buildRadar('tree-radar', items, it => radarDetail(it, `<div class="rd-desc">${escapeHtml(TREE_HINTS[it.name] || '')} Every 5 completions is a new level.</div>`),
+      'Complete quests to grow your skill trees.');
   }
-
-
 
   function buildAchievementsReal() {
     const scroll = document.getElementById('achv-scroll');
@@ -3081,6 +3119,15 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
 
   /* ============ EVENT DELEGATION (no inline onclick — lets the CSP block inline script) ============ */
   document.addEventListener('click', (e) => {
+    const rt = e.target.closest('[data-radar-toggle]');
+    if (rt) {
+      const card = document.getElementById(`${rt.dataset.radarToggle}-radar`);
+      const toList = !card.classList.contains('as-list');
+      card.classList.toggle('as-list', toList);
+      rt.textContent = toList ? 'Chart' : 'List';
+      haptic(6);
+      return;
+    }
     const el = e.target.closest('[data-action]');
     if (!el) return;
     const id = el.dataset.id;
