@@ -116,6 +116,12 @@ grant select (id, kind, send_at, sent_at)                     on public.schedule
 grant insert (user_id, kind, send_at, title, body, quest_id)  on public.scheduled_pushes to authenticated;
 grant delete                                                  on public.scheduled_pushes to authenticated;
 
+-- The `notify` Edge Function runs as service_role (server-side only). Newer projects don't
+-- always grant it table access automatically, so grant exactly what it needs.
+grant select, insert, update, delete on public.push_subscriptions, public.notification_prefs,
+  public.scheduled_pushes, public.notification_log to service_role;
+grant select on public.user_state to service_role;
+
 -- Server-set timestamps; abuse limits enforced in the database.
 create or replace function public.notification_prefs_touch() returns trigger
 language plpgsql security invoker set search_path = '' as $$
