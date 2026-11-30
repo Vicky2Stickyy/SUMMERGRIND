@@ -82,7 +82,8 @@ async function sendWebPush(sub, payloadObj, vapid, opts) {
     },
     body,
   });
-  return res.status;
+  const text = res.status >= 300 ? clip(await res.text().catch(() => ""), 140) : "";
+  return { status: res.status, text };
 }
 
 // ============================== SCHEDULING LOGIC (pure) ==============================
@@ -190,40 +191,50 @@ async function handle(req) {
   }
   const vapid = { publicKey: Deno.env.get("VAPID_PUBLIC_KEY"), privateKey: Deno.env.get("VAPID_PRIVATE_KEY"),
                   subject: Deno.env.get("VAPID_SUBJECT") || "https://vicky2stickyy.github.io/summergrind/" };
-  if (!vapid.publicKey || !vapid.privateKey) return new Response("not configured", { status: 500 });
-  const db = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+  if (!vapid.publicKey || !vapid.privateKey) return json({ error: "not configured: add VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY secrets" }, 500);
+  const serviceKey = serverKey();
+  if (!serviceKey) return json({ error: "no server key: neither SUPABASE_SECRET_KEYS nor SUPABASE_SERVICE_ROLE_KEY is set" }, 500);
+  const db = createClient(Deno.env.get("SUPABASE_URL"), serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const now = new Date();
-  const stats = { checked: 0, sent: 0, failed: 0, pruned: 0 };
+  const stats = { checked: 0, due: 0, sent: 0, failed: 0, pruned: 0, devices: 0, errors: [] };
+  // Problems are reported in the response (visible in net._http_response to project admins only), never secrets.
+  const note = (stage, err) => { if (stats.errors.length < 5) stats.errors.push(`${stage}: ${clip((err && (err.message || err.code)) || err, 140)}`); };
 
   const subsCache = new Map();
   const subsFor = async (userId) => {
     if (!subsCache.has(userId)) {
-      const { data } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", userId);
+      const { data, error } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", userId);
+      if (error) note("load devices", error);
       subsCache.set(userId, data || []);
+      stats.devices += (data || []).length;
     }
     return subsCache.get(userId);
   };
   const deliver = async (userId, payload, opts) => {
     for (const sub of await subsFor(userId)) {
       try {
-        const status = await sendWebPush(sub, payload, vapid, opts);
-        if (status === 404 || status === 410) { await db.from("push_subscriptions").delete().eq("id", sub.id); stats.pruned++; }
-        else if (status >= 200 && status < 300) stats.sent++;
-        else { stats.failed++; console.warn("push rejected", status); }
-      } catch (_e) { stats.failed++; console.warn("push error"); }
+        const res = await sendWebPush(sub, payload, vapid, opts);
+        if (res.status === 404 || res.status === 410) { await db.from("push_subscriptions").delete().eq("id", sub.id); stats.pruned++; }
+        else if (res.status >= 200 && res.status < 300) stats.sent++;
+        else { stats.failed++; note(`push service ${res.status} (${new URL(sub.endpoint).hostname})`, res.text || "rejected"); }
+      } catch (e) { stats.failed++; note("push send", e); }
     }
   };
 
   // 1) One-off pushes the app scheduled (quest timer, test). Claimed atomically so
   //    overlapping runs can't send twice.
-  const { data: oneOffs } = await db.from("scheduled_pushes").update({ sent_at: now.toISOString() })
+  const { data: oneOffs, error: oneOffErr } = await db.from("scheduled_pushes").update({ sent_at: now.toISOString() })
     .is("sent_at", null).lte("send_at", now.toISOString()).select("user_id, kind, title, body, quest_id");
+  if (oneOffErr) note("claim scheduled pushes", oneOffErr);
+  stats.due += (oneOffs || []).length;
   const prefsByUser = new Map();
-  const { data: allPrefs } = await db.from("notification_prefs").select("*").eq("enabled", true);
+  const { data: allPrefs, error: prefsErr } = await db.from("notification_prefs").select("*").eq("enabled", true);
+  if (prefsErr) note("load settings", prefsErr);
   for (const p of allPrefs || []) prefsByUser.set(p.user_id, p);
   for (const row of oneOffs || []) {
     const p = prefsByUser.get(row.user_id);
-    if (!p || (row.kind === "timer" && !p.timer_on)) continue;
+    if (!p) { note("skipped push", "reminders are off for this user"); continue; }
+    if (row.kind === "timer" && !p.timer_on) continue;
     await deliver(row.user_id, {
       title: clip(row.title, 80), body: clip(row.body, 160), tag: `arc-${row.kind}`,
       url: row.quest_id ? `./?n=complete&q=${encodeURIComponent(row.quest_id)}` : "./?n=quests",
@@ -253,13 +264,20 @@ async function handle(req) {
       await deliver(prefs.user_id, item.payload, { ttl: 3600 });
     }
   }
-  return new Response(JSON.stringify(stats), { headers: { "Content-Type": "application/json" } });
+  if (!stats.errors.length) delete stats.errors;
+  return json(stats, 200);
+}
+function json(obj, status) { return new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } }); }
+// New-style projects inject SUPABASE_SECRET_KEYS (a JSON map, "default" entry); older ones SUPABASE_SERVICE_ROLE_KEY.
+function serverKey() {
+  try { const m = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); if (m && typeof m.default === "string" && m.default) return m.default; } catch (_e) { /* fall through */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 }
 
 if (typeof Deno !== "undefined" && Deno.serve) {
   Deno.serve(async (req) => {
     try { return await handle(req); }
-    catch (_e) { console.error("notify failed"); return new Response("error", { status: 500 }); }
+    catch (e) { console.error("notify failed", e && e.message); return json({ error: `crashed: ${clip(e && e.message, 160)}` }, 500); }
   });
 }
 export { b64uEncode, b64uDecode, encryptPayload, vapidAuthHeader, planDaily, localParts, inQuiet, inWindow };
