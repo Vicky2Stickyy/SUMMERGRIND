@@ -13,5 +13,8 @@
  */
 window.ARC365_CONFIG = Object.freeze({
   supabaseUrl: "https://hseuzhbtlbkherbodewn.supabase.co",
-  supabaseAnonKey: "sb_publishable_qP-g1_c4XBru18kOoBMIQQ_UZne0YUf"   // public "publishable" key — safe to ship
+  supabaseAnonKey: "sb_publishable_qP-g1_c4XBru18kOoBMIQQ_UZne0YUf",  // public "publishable" key — safe to ship
+  // Public half of the reminder signing key. The private half lives only in
+  // Supabase → Edge Functions → Secrets (VAPID_PRIVATE_KEY). Leave empty to hide Reminders.
+  vapidPublicKey: "BGSUZ0_ZerkM_RgPOrhOZyTlZ9Tgap3Itlf8FNNoYn7KOR3a2jrOH900P9bLj5MmY0J34kYNa6BjeRb0lB5FI6w"
 });

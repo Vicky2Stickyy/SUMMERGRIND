@@ -368,6 +368,26 @@
   .radar-row .rr-v { font-family: 'JetBrains Mono'; font-size: 11px; color: var(--text-dim); width: 46px; text-align: right; }
   @media (prefers-reduced-motion: reduce) { .view.active .radar-shape { animation: none; } }
 
+
+  /* ============ REMINDERS ============ */
+  .rem-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #rem-body { margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 4px; }
+  .rem-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .rem-text { flex: 1; min-width: 0; }
+  .rem-label { font-size: 13.5px; font-weight: 700; }
+  .rem-sub { font-size: 11px; color: var(--text-faint); font-weight: 600; margin-top: 2px; }
+  .rem-time { flex: 0 0 auto; padding: 7px 10px; border-radius: 10px; font-family: 'JetBrains Mono'; font-size: 11.5px; font-weight: 700; color: var(--text);
+    background: rgba(255,255,255,0.06); border: 1px solid var(--glass-edge); }
+  .rem-time:disabled { opacity: 0.35; }
+  .rem-dash { color: var(--text-faint); font-weight: 700; }
+  .rem-quiet { border-bottom: none; flex-wrap: wrap; }
+  .rem-quiet .rem-text { flex-basis: 100%; }
+  .toggle.sm { width: 36px; height: 20px; flex: 0 0 auto; }
+  .toggle.sm .toggle-knob { width: 16px; height: 16px; }
+  .toggle.sm.on .toggle-knob { transform: translateX(16px); }
+  .toggle.disabled { opacity: 0.4; }
+  .rem-foot { font-size: 10.5px; color: var(--text-faint); text-align: center; margin-top: 10px; }
+
   /* ============ SLEEP LOG ============ */
   .sleep-time-row { display: flex; gap: 10px; }
   .sleep-total-display { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; margin: 4px 0 16px; }
@@ -1400,6 +1420,21 @@
       <div class="account-sub" id="account-unconfigured" style="display:none;">Cloud sync isn't set up for this build yet.</div>
     </div>
 
+    <div class="chart-card" id="reminders-card" style="margin-top:16px; display:none;">
+      <div class="rem-head">
+        <div style="min-width:0;"><div class="account-title">Reminders</div><div class="account-sub" id="rem-status">Off</div></div>
+        <button class="toggle" id="rem-master" type="button" role="switch" aria-checked="false" aria-label="Reminders"><div class="toggle-knob"></div></button>
+      </div>
+      <div id="rem-body" style="display:none;">
+        <div id="rem-rows"></div>
+        <div class="rem-row rem-quiet">
+          <div class="rem-text"><div class="rem-label">🌙 Quiet hours</div><div class="rem-sub">No reminders between these times</div></div>
+          <button class="rem-time" type="button" id="rem-quiet-start">10:30 PM</button><span class="rem-dash">–</span><button class="rem-time" type="button" id="rem-quiet-end">7:00 AM</button>
+        </div>
+        <button class="modal-cancel-btn" id="rem-test-btn" type="button" style="margin-top:14px;">Send a test notification</button>
+        <div class="rem-foot">At most 4 automatic reminders a day. They follow your phone's time zone.</div>
+      </div>
+    </div>
     <div class="chart-card" style="margin-top: 16px;">
       <div class="setting-row">
         <span class="setting-label">Haptic Feedback</span>
