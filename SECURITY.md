@@ -249,6 +249,45 @@ Turn on 2FA (an authenticator app or passkey, not SMS) for:
 - [ ] **Domain registrar**, if you buy a custom domain. Also turn on registrar lock
 - [ ] **Apple / Google Play developer accounts**, if you publish to app stores
 
+## 25. Reminders (push notifications) ✅
+
+**How it works:**
+- Every minute, `pg_cron` calls the `notify` Edge Function (`supabase/functions/notify/index.ts`).
+- The function reads each opted-in user's reminder settings and progress, using the service-role key. That key is provided automatically on Supabase's servers and never reaches the app.
+- It decides what's due in that user's own time zone, and signs and encrypts each push itself (VAPID + aes128gcm, using Web Crypto).
+
+**Secrets.** These are stored only in Supabase → Edge Functions → Secrets, never in the repo:
+
+| Secret | What it's for |
+|---|---|
+| `VAPID_PRIVATE_KEY` | signs every push |
+| `CRON_SECRET` | the function returns 401 to any caller without it. The cron job reads it from Supabase Vault, so it's encrypted at rest and not written in the job's text |
+
+`VAPID_PUBLIC_KEY` is public by design and also sits in `config.js`.
+
+**Tables** (`supabase/migrations/002_notifications.sql`). RLS is enabled and forced on all four:
+
+| Table | Policy |
+|---|---|
+| `push_subscriptions` | owner select / insert / delete. Clients can't read the device keys back (column grants). `https` endpoints only. At most 5 devices per user |
+| `notification_prefs` | owner select / insert / update / delete. The time zone format is validated |
+| `scheduled_pushes` | owner select / insert / delete. Only `timer` and `test` kinds, at most 12 h ahead. Clients can't set `sent_at`. At most 10 pending per user. Tests are limited to 1 per 30 s |
+| `notification_log` | **no client access** (no policies). The function uses it to send each daily reminder at most once per local day |
+
+**Abuse limits:**
+- At most 4 automatic reminders per day.
+- Quiet hours are respected.
+- User-written text (quest names, your name) is length-capped and stripped of control characters before it goes into a notification.
+- The service worker only accepts known button actions and safe in-app routes.
+
+**Verified:**
+- The encryption decrypts with the reference `http_ece` library.
+- The VAPID JWT verifies with `jose`.
+- 20 scheduling tests pass: time zones, windows, quiet hours, conditions, and text caps.
+- 17 database attack tests pass against Postgres 16.
+
+**Rotating the keys:** generate a new VAPID pair, update the secret and `config.js`, then have devices turn Reminders off and on again.
+
 ---
 
 # Setting up Google sign-in (about 15 minutes)

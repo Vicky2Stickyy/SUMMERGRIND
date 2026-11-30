@@ -1,6 +1,6 @@
 // RELEASES: bump this name on every publish. Changing sw.js is what makes phones download
 // the new version and show the "Update" banner.
-const CACHE = "arc365-v23";
+const CACHE = "arc365-v25";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,7 +13,8 @@ const ASSETS = [
   "./icons/icon-maskable-192.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
-  "./icons/favicon-32.png"
+  "./icons/favicon-32.png",
+  "./icons/badge-96.png"
 ];
 // Only the app's own files and Google Fonts are ever cached. API traffic
 // (Supabase auth + data) always goes straight to the network so tokens and
@@ -67,3 +68,54 @@ self.addEventListener("fetch", (event) => {
     }))
   );
 });
+
+/* ============ REMINDERS (Web Push) ============
+   The `notify` Edge Function sends an encrypted JSON payload:
+   { title, body, tag, url, actions: [{ action, title }], questId } */
+const ACTION_ROUTES = {
+  "open-quests": () => "?n=quests",
+  "open-sleep": () => "?n=sleep",
+  "open-progress": () => "?n=progress",
+  "start-timer": (d) => d.questId ? `?n=start&q=${encodeURIComponent(d.questId)}` : "?n=quests",
+  "complete": (d) => d.questId ? `?n=complete&q=${encodeURIComponent(d.questId)}` : "?n=quests",
+};
+const SAFE_QUEST_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: "Arc 365", body: event.data ? event.data.text() : "" }; }
+  const questId = typeof d.questId === "string" && SAFE_QUEST_ID.test(d.questId) ? d.questId : null;
+  const actions = (Array.isArray(d.actions) ? d.actions : [])
+    .filter((a) => a && ACTION_ROUTES[a.action]).slice(0, 2)
+    .map((a) => ({ action: a.action, title: String(a.title || "").slice(0, 30) }));
+  const url = typeof d.url === "string" && d.url.startsWith("./?n=") ? d.url : "./?n=quests";
+  event.waitUntil(self.registration.showNotification(String(d.title || "Arc 365").slice(0, 80), {
+    body: String(d.body || "").slice(0, 200),
+    icon: "./icons/icon-192.png",
+    badge: "./icons/badge-96.png",
+    tag: typeof d.tag === "string" ? d.tag.slice(0, 40) : undefined,
+    renotify: false,
+    actions,
+    data: { url, questId },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const d = event.notification.data || {};
+  const route = event.action && ACTION_ROUTES[event.action] ? "./" + ACTION_ROUTES[event.action](d) : (d.url || "./?n=quests");
+  const target = new URL(route, self.registration.scope).href;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const open = wins.find((w) => w.url.startsWith(self.registration.scope));
+    if (open) {
+      await open.focus();
+      open.postMessage({ type: "arc-notification", route: new URL(target).search });
+    } else {
+      await self.clients.openWindow(target);
+    }
+  })());
+});
+
+// The browser rotated this device's push address: ask the page to re-register when next opened.
+self.addEventListener("pushsubscriptionchange", () => {});

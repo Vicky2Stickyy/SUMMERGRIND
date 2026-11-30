@@ -39,5 +39,40 @@
     "productivity",
     "lifestyle",
     "health"
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's quests",
+      "short_name": "Quests",
+      "url": "./?n=quests",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Log sleep",
+      "short_name": "Sleep",
+      "url": "./?n=sleep",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "My stats",
+      "short_name": "Stats",
+      "url": "./?n=progress",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

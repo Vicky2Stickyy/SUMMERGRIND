@@ -935,7 +935,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   let timerTick = null;
   function readTimer() { try { const t = JSON.parse(localStorage.getItem(TIMER_KEY)); return t && SAFE_ID.test(t.questId) ? t : null; } catch (e) { return null; } }
   function writeTimer(t) { try { t ? localStorage.setItem(TIMER_KEY, JSON.stringify(t)) : localStorage.removeItem(TIMER_KEY); } catch (e) {} syncTimerUI(); }
-  function clearTimer() { writeTimer(null); }
+  function clearTimer() { const t = readTimer(); if (t) cancelTimerPush(t); writeTimer(null); }
   function timerElapsedMs(t) { return Math.max(0, (t.accMs || 0) + (t.startedAt ? Date.now() - t.startedAt : 0)); }
   function formatClock(ms) {
     const total = Math.floor(ms / 1000), h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
@@ -945,13 +945,13 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     const q = quests.find(x => x.id === id);
     if (!q) return;
     const cur = readTimer();
-    const begin = () => { haptic(12); writeTimer({ questId: id, title: q.title, startedAt: Date.now(), accMs: 0, day: todayKey() }); renderQuests(); };
+    const begin = () => { haptic(12); const old = readTimer(); if (old) cancelTimerPush(old); writeTimer({ questId: id, title: q.title, startedAt: Date.now(), accMs: 0, day: todayKey() }); renderQuests(); scheduleTimerPush(); };
     if (cur && cur.questId !== id && timerElapsedMs(cur) > 60000) {
       showConfirm({ icon: '⏱', title: 'Switch timer?', message: `"${cur.title}" has ${formatClock(timerElapsedMs(cur))} on its timer. Starting a new one discards it.`, confirmLabel: 'Switch', onConfirm: begin });
     } else begin();
   }
-  function pauseTimer() { const t = readTimer(); if (!t || !t.startedAt) return; haptic(8); t.accMs = timerElapsedMs(t); t.startedAt = null; writeTimer(t); renderQuests(); }
-  function resumeTimer() { const t = readTimer(); if (!t || t.startedAt) return; haptic(8); t.startedAt = Date.now(); writeTimer(t); renderQuests(); }
+  function pauseTimer() { const t = readTimer(); if (!t || !t.startedAt) return; haptic(8); cancelTimerPush(t); t.accMs = timerElapsedMs(t); t.startedAt = null; t.pushId = null; writeTimer(t); renderQuests(); }
+  function resumeTimer() { const t = readTimer(); if (!t || t.startedAt) return; haptic(8); t.startedAt = Date.now(); writeTimer(t); renderQuests(); scheduleTimerPush(); }
   function stopTimer() { haptic(8); clearTimer(); renderQuests(); }
 
   // Updates only the visible clock text once a second — no re-render.
@@ -2889,6 +2889,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
       const prev = CLOUD.user && CLOUD.user.id;
       CLOUD.user = session ? session.user : null;
       renderAccount();
+      renderReminders();
       if (CLOUD.user && !STATE.profile.name) {
         const gn = googleFirstName();
         const obName = document.getElementById('ob-name');
@@ -2898,6 +2899,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
         // Strip the one-time OAuth ?code= from the address bar after sign-in.
         if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname);
         setTimeout(() => reconcileWithCloud(), 0);
+        setTimeout(() => syncRemindersFromCloud(), 400);
       }
       if (!CLOUD.user) CLOUD.ready = false;
     });
@@ -2913,7 +2915,7 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     document.getElementById('sync-now-btn').addEventListener('click', () => { haptic(8); reconcileWithCloud(); });
     document.getElementById('signout-btn').addEventListener('click', () => {
       showConfirm({ icon: '👋', title: 'Sign out?', message: 'Your progress stays on this device. Sign back in any time to sync again.', confirmLabel: 'Sign out',
-        onConfirm: async () => { if (CLOUD.dirty) await pushToCloud(); await CLOUD.client.auth.signOut(); writeSyncMarker({}); renderAccount(); } });
+        onConfirm: async () => { if (CLOUD.dirty) await pushToCloud(); await removePushSubscription(); NOTIFY.enabled = false; storeNotifyPrefs(); await CLOUD.client.auth.signOut(); writeSyncMarker({}); renderAccount(); renderReminders(); } });
     });
     document.getElementById('delete-cloud-btn').addEventListener('click', () => {
       showConfirm({ icon: '🗑️', title: 'Delete cloud data?', danger: true, confirmLabel: 'Delete',
@@ -2921,7 +2923,11 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
         onConfirm: async () => {
           const { error } = await CLOUD.client.from('user_state').delete().eq('user_id', CLOUD.user.id);
           if (error) { logClientError('cloud-delete', error); setSyncStatus("Couldn't delete — try again", 'error'); return; }
-          await CLOUD.client.auth.signOut(); writeSyncMarker({}); renderAccount();
+          await removePushSubscription();
+          await CLOUD.client.from('scheduled_pushes').delete().eq('user_id', CLOUD.user.id);
+          await CLOUD.client.from('notification_prefs').delete().eq('user_id', CLOUD.user.id);
+          NOTIFY = { ...DEFAULT_PREFS }; storeNotifyPrefs();
+          await CLOUD.client.auth.signOut(); writeSyncMarker({}); renderAccount(); renderReminders();
         } });
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && CLOUD.dirty) pushToCloud(); });
@@ -3117,6 +3123,260 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
     else if (!STATE.profile.name && !STATE.profile.namePrompted) openOnboarding(true);
   }
 
+  /* =========================================================================
+     REMINDERS (Web Push via the Supabase `notify` Edge Function)
+     The app only: asks permission, registers this device's push address, saves
+     the person's reminder choices, and books one-off pushes (quest timer, test).
+     Deciding what to send and when, and signing the pushes, happens on the server.
+  ========================================================================= */
+  const NOTIFY_KEY = 'arc365.notify.v1';
+  const REMINDER_TYPES = [
+    { key: 'morning', label: 'Morning plan', sub: "Today's quests and your first one", time: true },
+    { key: 'sleep', label: 'Sleep reminder', sub: "Only if last night isn't logged", time: true },
+    { key: 'streak', label: 'Streak saver', sub: 'Only if nothing is logged that day', time: true },
+    { key: 'timer', label: 'Timer finished', sub: 'When a timed quest hits its target', time: false },
+    { key: 'weekly', label: 'Weekly recap', sub: 'Sundays', time: true }
+  ];
+  const DEFAULT_PREFS = { enabled: false, morning_on: true, morning_time: '07:30', sleep_on: true, sleep_time: '09:00', streak_on: true, streak_time: '20:30',
+                          timer_on: true, weekly_on: true, weekly_time: '18:00', quiet_start: '22:30', quiet_end: '07:00' };
+  let NOTIFY = loadNotifyPrefs();
+  let notifySaveTimer = null;
+
+  function loadNotifyPrefs() {
+    try { return Object.assign({}, DEFAULT_PREFS, JSON.parse(localStorage.getItem(NOTIFY_KEY)) || {}); } catch (e) { return { ...DEFAULT_PREFS }; }
+  }
+  function storeNotifyPrefs() { try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(NOTIFY)); } catch (e) {} }
+  const hhmm = (t) => (typeof t === 'string' && /^\d{2}:\d{2}/.test(t)) ? t.slice(0, 5) : null;
+  function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function vapidKey() { return (window.ARC365_CONFIG || {}).vapidPublicKey || ''; }
+  function remindersAvailable() { return cloudConfigured() && /^[A-Za-z0-9_-]{80,100}$/.test(vapidKey()); }
+  function userTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
+  function b64uToBytes(str) {
+    const s = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+    const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out;
+  }
+
+  function prefsRow() {
+    const row = { user_id: CLOUD.user.id, enabled: !!NOTIFY.enabled, tz: userTz() };
+    REMINDER_TYPES.forEach(t => { row[`${t.key}_on`] = !!NOTIFY[`${t.key}_on`]; if (t.time) row[`${t.key}_time`] = NOTIFY[`${t.key}_time`]; });
+    row.quiet_start = NOTIFY.quiet_start; row.quiet_end = NOTIFY.quiet_end;
+    return row;
+  }
+  function saveNotifyPrefsSoon() {
+    storeNotifyPrefs();
+    clearTimeout(notifySaveTimer);
+    notifySaveTimer = setTimeout(async () => {
+      if (!CLOUD.user) return;
+      const { error } = await CLOUD.client.from('notification_prefs').upsert(prefsRow(), { onConflict: 'user_id' });
+      if (error) { logClientError('notify-prefs', error); setReminderStatus("Couldn't save — will retry", 'error'); }
+    }, 600);
+  }
+
+  async function currentPushSub() {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+  // Make sure this device's push address is registered (also repairs it if the browser rotated it).
+  async function ensurePushSubscription() {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(vapidKey()) });
+    const j = sub.toJSON();
+    const { error } = await CLOUD.client.from('push_subscriptions').insert({ user_id: CLOUD.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    if (error && error.code !== '23505') throw error;   // 23505 = already registered
+    return sub;
+  }
+  async function removePushSubscription() {
+    try {
+      const sub = await currentPushSub();
+      if (!sub) return;
+      if (CLOUD.user) await CLOUD.client.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+      await sub.unsubscribe();
+    } catch (e) { logClientError('push-unsubscribe', e); }
+  }
+
+  async function enableReminders() {
+    if (!pushSupported()) return;
+    setReminderStatus('Asking for permission…', 'pending');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { NOTIFY.enabled = false; storeNotifyPrefs(); renderReminders(); return; }
+    try {
+      await ensurePushSubscription();
+      NOTIFY.enabled = true; saveNotifyPrefsSoon();
+      haptic(15);
+    } catch (e) {
+      logClientError('push-subscribe', e);
+      NOTIFY.enabled = false; storeNotifyPrefs();
+      setReminderStatus("Couldn't turn on reminders — try again", 'error');
+      return;
+    }
+    renderReminders();
+  }
+  async function disableReminders() {
+    NOTIFY.enabled = false; saveNotifyPrefsSoon();
+    await removePushSubscription();
+    renderReminders();
+  }
+
+  // Pull saved choices after sign-in, and quietly repair this device's registration.
+  async function syncRemindersFromCloud() {
+    if (!remindersAvailable() || !CLOUD.user) return;
+    const { data, error } = await CLOUD.client.from('notification_prefs').select('*').eq('user_id', CLOUD.user.id).maybeSingle();
+    if (error) { logClientError('notify-load', error); return; }
+    if (data) {
+      NOTIFY.enabled = !!data.enabled;
+      REMINDER_TYPES.forEach(t => { NOTIFY[`${t.key}_on`] = !!data[`${t.key}_on`]; if (t.time) NOTIFY[`${t.key}_time`] = hhmm(data[`${t.key}_time`]) || NOTIFY[`${t.key}_time`]; });
+      NOTIFY.quiet_start = hhmm(data.quiet_start) || NOTIFY.quiet_start; NOTIFY.quiet_end = hhmm(data.quiet_end) || NOTIFY.quiet_end;
+      storeNotifyPrefs();
+      if (data.tz !== userTz()) saveNotifyPrefsSoon();             // travelled / changed time zone
+    }
+    if (NOTIFY.enabled && pushSupported() && Notification.permission === 'granted') {
+      try { await ensurePushSubscription(); } catch (e) { logClientError('push-repair', e); }
+    }
+    renderReminders();
+  }
+
+  function setReminderStatus(text, kind) {
+    const el = document.getElementById('rem-status');
+    if (el) el.innerHTML = `<span class="sync-dot ${kind || ''}"></span>${escapeHtml(text)}`;
+  }
+  function renderReminders() {
+    const card = document.getElementById('reminders-card');
+    if (!card) return;
+    if (!remindersAvailable()) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    const master = document.getElementById('rem-master');
+    const body = document.getElementById('rem-body');
+    const blocked = pushSupported() && Notification.permission === 'denied';
+    let status, kind = '';
+    if (!pushSupported()) status = "This browser can't show notifications. Open Arc 365 from its home-screen icon.";
+    else if (!CLOUD.user) status = 'Sign in with Google above to turn on reminders.';
+    else if (blocked) { status = 'Notifications are blocked. Phone Settings → Apps → Arc 365 (or Chrome) → Notifications → Allow.'; kind = 'error'; }
+    else if (NOTIFY.enabled) status = 'On for this device';
+    else { status = 'Off'; kind = 'pending'; }
+    setReminderStatus(status, kind);
+    const canToggle = pushSupported() && !!CLOUD.user && !blocked;
+    master.classList.toggle('on', !!NOTIFY.enabled && canToggle);
+    master.classList.toggle('disabled', !canToggle);
+    master.setAttribute('aria-checked', String(!!NOTIFY.enabled && canToggle));
+    body.style.display = NOTIFY.enabled && canToggle ? 'block' : 'none';
+    document.getElementById('rem-rows').innerHTML = REMINDER_TYPES.map(t => `
+      <div class="rem-row">
+        <button class="toggle sm ${NOTIFY[`${t.key}_on`] ? 'on' : ''}" type="button" data-rem-toggle="${t.key}" role="switch" aria-checked="${!!NOTIFY[`${t.key}_on`]}" aria-label="${escapeHtml(t.label)}"><div class="toggle-knob"></div></button>
+        <div class="rem-text"><div class="rem-label">${escapeHtml(t.label)}</div><div class="rem-sub">${escapeHtml(t.sub)}</div></div>
+        ${t.time ? `<button class="rem-time" type="button" data-rem-time="${t.key}" ${NOTIFY[`${t.key}_on`] ? '' : 'disabled'}>${formatTimeDisplay(NOTIFY[`${t.key}_time`])}</button>` : ''}
+      </div>`).join('');
+    document.getElementById('rem-quiet-start').innerText = formatTimeDisplay(NOTIFY.quiet_start);
+    document.getElementById('rem-quiet-end').innerText = formatTimeDisplay(NOTIFY.quiet_end);
+  }
+
+  function wireReminders() {
+    renderReminders();
+    document.getElementById('rem-master').addEventListener('click', (e) => {
+      if (e.currentTarget.classList.contains('disabled')) {
+        if (!CLOUD.user) document.getElementById('account-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      haptic(8);
+      if (NOTIFY.enabled) disableReminders(); else enableReminders();
+    });
+    document.getElementById('rem-rows').addEventListener('click', (e) => {
+      const tg = e.target.closest('[data-rem-toggle]');
+      if (tg) { haptic(6); const k = tg.dataset.remToggle; NOTIFY[`${k}_on`] = !NOTIFY[`${k}_on`]; saveNotifyPrefsSoon(); renderReminders(); return; }
+      const tb = e.target.closest('[data-rem-time]');
+      if (tb && !tb.disabled) {
+        const k = tb.dataset.remTime; const t = REMINDER_TYPES.find(x => x.key === k);
+        openWheelPicker(t.label, NOTIFY[`${k}_time`], (val) => { NOTIFY[`${k}_time`] = val; saveNotifyPrefsSoon(); renderReminders(); });
+      }
+    });
+    ['start', 'end'].forEach(which => document.getElementById(`rem-quiet-${which}`).addEventListener('click', () => {
+      openWheelPicker(which === 'start' ? 'Quiet from' : 'Quiet until', NOTIFY[`quiet_${which}`], (val) => { NOTIFY[`quiet_${which}`] = val; saveNotifyPrefsSoon(); renderReminders(); });
+    }));
+    document.getElementById('rem-test-btn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; haptic(8);
+      const { error } = await CLOUD.client.from('scheduled_pushes').insert({ user_id: CLOUD.user.id, kind: 'test', send_at: new Date().toISOString(),
+        title: '🔔 Test from Arc 365', body: "Reminders are working — you'll get these even when the app is closed." });
+      if (error) { logClientError('notify-test', error); setReminderStatus(error.message === 'rate_limited' ? 'Wait a few seconds between tests' : "Couldn't send a test — try again", 'error'); }
+      else setReminderStatus('Test sent — it should arrive within a minute', 'pending');
+      setTimeout(() => { btn.disabled = false; }, 30000);
+    });
+  }
+
+  // ---- Quest timer → server push when the target time is reached ----
+  async function scheduleTimerPush() {
+    const t = readTimer();
+    if (!t || !t.startedAt || !NOTIFY.enabled || !NOTIFY.timer_on || !CLOUD.user || !remindersAvailable()) return;
+    const q = buildTodaysQuests(new Date()).find(x => x.id === t.questId);
+    const target = q ? parseMinutes(q.time) : 0;
+    if (!target) return;
+    const remaining = target * 60000 - timerElapsedMs(t);
+    if (remaining < 30000 || remaining > 11 * 3600000) return;
+    await cancelTimerPush(t);
+    const { data, error } = await CLOUD.client.from('scheduled_pushes').insert({
+      user_id: CLOUD.user.id, kind: 'timer', send_at: new Date(Date.now() + remaining).toISOString(),
+      title: `⏱ ${clipText(q.title, 40)} hit its ${target}-min target`, body: `Wrap up and check it off for the full +${q.baseXp || q.xp} XP.`, quest_id: q.id
+    }).select('id').single();
+    if (error) { logClientError('timer-push', error); return; }
+    const cur = readTimer();
+    if (cur && cur.questId === t.questId) { cur.pushId = data.id; try { localStorage.setItem(TIMER_KEY, JSON.stringify(cur)); } catch (e) {} }
+  }
+  async function cancelTimerPush(t) {
+    if (!t || !t.pushId || !CLOUD.user) return;
+    const { error } = await CLOUD.client.from('scheduled_pushes').delete().eq('id', t.pushId);
+    if (error) logClientError('timer-push-cancel', error);
+  }
+  function clipText(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  // ---- Tapping a notification / home-screen shortcut lands here ----
+  function handleAppRoute(search) {
+    const params = new URLSearchParams(search || '');
+    const n = params.get('n'); const q = params.get('q');
+    if (!n) return;
+    const questId = q && SAFE_ID.test(q) ? q : null;
+    if (document.getElementById('onboarding').classList.contains('open')) return;
+    if (viewOffset !== 0) setViewOffset(0);
+    switch (n) {
+      case 'quests': goToView('quests'); break;
+      case 'progress': goToView('progress'); break;
+      case 'sleep': goToView('home'); openSleepModal(); break;
+      case 'start': {
+        goToView('quests');
+        const quest = questId && quests.find(x => x.id === questId);
+        if (quest && !quest.completed) { const t = readTimer(); if (!t || t.questId !== questId) startTimer(questId); }
+        break;
+      }
+      case 'complete': {
+        goToView('quests');
+        const quest = questId && quests.find(x => x.id === questId);
+        if (quest && !quest.completed) window.handleQuestCheckClick(questId);
+        break;
+      }
+    }
+  }
+  function wireAppRoutes() {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'arc-notification' && typeof e.data.route === 'string') handleAppRoute(e.data.route);
+    });
+    // Kept in sessionStorage until handled, so it survives a reload (e.g. cloud sync pulling
+    // in newer progress right after the app opens from a notification).
+    const ROUTE_KEY = 'arc365.route';
+    if (/[?&]n=/.test(location.search)) {
+      try { sessionStorage.setItem(ROUTE_KEY, JSON.stringify({ route: location.search, at: Date.now() })); } catch (e) {}
+      history.replaceState(null, '', location.pathname);
+    }
+    let pending = null;
+    try { pending = JSON.parse(sessionStorage.getItem(ROUTE_KEY)); } catch (e) {}
+    if (pending && Date.now() - pending.at < 60000) {
+      const started = Date.now();
+      const run = () => {
+        if (CLOUD.user && !CLOUD.ready && Date.now() - started < 8000) { setTimeout(run, 300); return; }   // let sync settle first
+        try { sessionStorage.removeItem(ROUTE_KEY); } catch (e) {}
+        handleAppRoute(pending.route);
+      };
+      setTimeout(run, 350);
+    } else { try { sessionStorage.removeItem(ROUTE_KEY); } catch (e) {} }
+  }
+
   /* ============ EVENT DELEGATION (no inline onclick — lets the CSP block inline script) ============ */
   document.addEventListener('click', (e) => {
     const rt = e.target.closest('[data-radar-toggle]');
@@ -3172,6 +3432,8 @@ if (window.top !== window.self) { try { window.top.location = window.self.locati
   wireConfirmModal();
   initCloud();
   initOfflineSupport();
+  wireReminders();
+  wireAppRoutes();
   wireOnboarding();
   syncTimerUI();
   maybeShowOnboarding();
